@@ -194,6 +194,19 @@ def tab_baselines(rows: list[dict], path: Path) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def tab_vs_alt(rows: list[dict], path: Path) -> None:
+    lines = ["\\begin{tabular}{@{}lccc@{}}", "\\toprule",
+             "vs FIFO c5, 5 slots, 4 GiB (W1 $0.95X$) & P50 & P95 & TTFT P95 \\\\", "\\midrule"]
+    labels = {"adaptive": "Adaptive admission", "lease6": "Lease-6", "dec6": "Lease dec6",
+              "best": "dec6 + chunked prefill (\\texttt{-b 128})"}
+    for s in rows:
+        m = s["metrics"]
+        lines.append(" & ".join([labels[s["key"]], pct(m["task_p50_s"]), pct(m["task_p95_s"]),
+                                 pct(m["first_ttft_p95_s"])]) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def tab_tool4x(tool: list[dict], path: Path) -> None:
     lines = [
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
@@ -254,6 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     tool = [C.summarize(a) for a in C.TOOL4X]
     neg = [C.summarize(a) for a in C.NEGATIVE]
     baselines = [C.summarize(a) for a in C.BASELINES]
+    vs_alt = [C.summarize(a) for a in C.VS_ALT]
     noise = C.noise_floor()
     p1 = phase1_numbers()
 
@@ -272,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     tab_negative(neg, chunk_main, gen_dir / "tab_negative.tex")
     tab_tool4x(tool, gen_dir / "tab_tool4x.tex")
     tab_baselines(baselines, gen_dir / "tab_baselines.tex")
+    tab_vs_alt(vs_alt, gen_dir / "tab_vs_alt.tex")
 
     # ---- macros quoted in the text ----
     M = Macros()
@@ -314,6 +329,9 @@ def main(argv: list[str] | None = None) -> int:
     for s in baselines:
         for metric, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
             M.rel(macro_name("Base", s["key"], short), s["metrics"][metric])
+    for s in vs_alt:
+        for metric, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
+            M.rel(macro_name("Alt", s["key"], short), s["metrics"][metric])
     for m, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
         M.add(macro_name("Noise", short), f"{noise['max_dev_pct'][m]:.0f}\\%")
     M.add("KvOccupancy", f"{diag['mean_kv_occupancy_pct_fifo_c5_l95']:.0f}\\%")
@@ -370,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
         "story": story, "main_vs_fifo_c5": main_vs_c5, "main_vs_fifo_c5_l115": main_vs_c5_115,
         "chunk_main": chunk_main, "chunk_sizes": chunk_sizes, "dec6_vs_lease6": dec6_vs_lease6,
         "generalization": general, "w3_dec6": w3dec6, "tool4x": tool, "negative": neg, "noise_floor": noise,
-        "phase1": p1, "baselines": baselines, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
+        "phase1": p1, "baselines": baselines, "vs_alt_baseline": vs_alt, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
         "adaptive_limit_share": adaptive_shares,
     }
     (gen_dir / "numbers.json").write_text(json.dumps(numbers, indent=1, default=str) + "\n", encoding="utf-8")

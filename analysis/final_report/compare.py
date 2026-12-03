@@ -117,6 +117,17 @@ BASELINES = [
     Arm("b_kvu_c6", "8-slot shared pool, c6", "phase2_kvu_capped/w1_fifo_c6_kvu8_l95_s4?", _P5, False),
 ]
 
+# Robustness: the policies vs the other near-best fixed configuration
+# (5 slots, c5, 4 GiB host cache), which was tied with the main line within
+# noise. It was not run back to back with any policy: pairs are by seed.
+ALT_BASE = "phase2_p5_grid/w1_fifo_c5_p5_cram4g_l95_s4?"
+VS_ALT = [
+    Arm("adaptive", "Adaptive admission", STORY[95][2].pattern, ALT_BASE, False),
+    Arm("lease6", "Lease-6", STORY[95][3].pattern, ALT_BASE, False),
+    Arm("dec6", "Lease dec6", STORY[95][4].pattern, ALT_BASE, False),
+    Arm("best", "dec6 + chunked prefill", STORY[95][5].pattern, ALT_BASE, False),
+]
+
 METRICS = ["task_p50_s", "task_p95_s", "first_ttft_p95_s", "first_queue_mean_s", "followup_queue_mean_s",
            "followup_cached_pct", "avoidable_reprefill_s", "throughput_tasks_s", "tasks_not_ok"]
 
