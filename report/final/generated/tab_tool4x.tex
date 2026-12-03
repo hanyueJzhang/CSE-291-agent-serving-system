@@ -1,0 +1,8 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+vs main line, 4$\times$ tool waits & P50 & P95 & TTFT P95 & Re-prefill & Holds / released & Blocked by KV budget \\
+\midrule
+dec6 + \texttt{-b 128}, hold 2 s & $+$3 & $+$35 & $+$134 & $+$483 & 2 / 564 & 50 \\
+dec6 + \texttt{-b 128}, hold 6 s & $-$3 & $+$2 & $+$130 & $-$22 & 547 / 19 & 39 \\
+\bottomrule
+\end{tabular}

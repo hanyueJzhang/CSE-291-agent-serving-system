@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{W1 $0.95X$} & \multicolumn{3}{c}{W1 $1.15X$ (overload)} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Configuration & P50 & P95 & TTFT P95 & P50 & P95 & TTFT P95 \\
+\midrule
+Main line, absolute (s) & 14.8 & 31.0 & 5.5 & 23.3 & 62.5 & 17.7 \\
+\midrule
+FIFO c5, 4 slots, no cache$^\dagger$ & $+$43 {\scriptsize$\pm$14} & $+$78 {\scriptsize$\pm$38} & $+$184 {\scriptsize$\pm$80} & $+$223 {\scriptsize$\pm$126} & $+$131 {\scriptsize$\pm$22} & $+$172 {\scriptsize$\pm$60} \\
+Adaptive admission & $-$9 {\scriptsize$\pm$3} & $-$9 {\scriptsize$\pm$2} & $-$20 {\scriptsize$\pm$4} & $+$6 {\scriptsize$\pm$15} & $-$6 {\scriptsize$\pm$22} & $+$75 {\scriptsize$\pm$39} \\
+Lease, 8-slot shared pool, 6 leases & $-$23 {\scriptsize$\pm$2} & $-$21 {\scriptsize$\pm$5} & $+$51 {\scriptsize$\pm$19} & $-$26 {\scriptsize$\pm$6} & $-$35 {\scriptsize$\pm$13} & $+$55 {\scriptsize$\pm$42} \\
+Lease + decode limit 6 + KV budget (dec6) & $-$16 {\scriptsize$\pm$6} & $-$15 {\scriptsize$\pm$4} & $+$12 {\scriptsize$\pm$18} & $-$28 {\scriptsize$\pm$8} & $-$40 {\scriptsize$\pm$17} & $+$5 {\scriptsize$\pm$43} \\
+dec6 + chunked prefill (\texttt{-b 128}) & \textbf{$-$27 {\scriptsize$\pm$6}} & \textbf{$-$30 {\scriptsize$\pm$9}} & \textbf{$-$21 {\scriptsize$\pm$23}} & \textbf{$-$41 {\scriptsize$\pm$6}} & \textbf{$-$53 {\scriptsize$\pm$15}} & \textbf{$-$28 {\scriptsize$\pm$39}} \\
+\bottomrule
+\end{tabular}
