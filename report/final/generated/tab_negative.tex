@@ -1,0 +1,18 @@
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Variant (W1 $0.95X$ unless noted; vs main line) & $n$ & P50 & P95 & TTFT P95 & Tasks not ok \\
+\midrule
+Shared pool + 4 GiB host cache & 3 & $+$3459 {\scriptsize$\pm$851} & $+$2537 {\scriptsize$\pm$289} & $+$5769 {\scriptsize$\pm$1395} & 0 \\
+FIFO c6 + continuation-first & 3 & $-$9 {\scriptsize$\pm$5} & $-$10 {\scriptsize$\pm$4} & $+$14 {\scriptsize$\pm$14} & 0 \\
+Adaptive + continuation-first & 3 & $+$9 {\scriptsize$\pm$1} & $+$7 {\scriptsize$\pm$6} & $+$81 {\scriptsize$\pm$45} & 0 \\
+Adaptive + startup trim (start c5) & 3 & $+$8 {\scriptsize$\pm$1} & $+$12 {\scriptsize$\pm$4} & $+$14 {\scriptsize$\pm$13} & 0 \\
+Lease on 5 plain slots & 3 & $+$10 {\scriptsize$\pm$10} & $+$12 {\scriptsize$\pm$12} & $+$323 {\scriptsize$\pm$107} & 0 \\
+Lease, shared pool, 8 leases & 3 & $-$15 {\scriptsize$\pm$5} & $-$16 {\scriptsize$\pm$5} & $+$7 {\scriptsize$\pm$40} & 0 \\
+Lease soft limit 6 & 3 & $-$12 {\scriptsize$\pm$7} & $-$16 {\scriptsize$\pm$6} & $+$8 {\scriptsize$\pm$23} & 0 \\
+Lease, 8 leases, 1.15X & 3 & $-$26 {\scriptsize$\pm$11} & $-$35 {\scriptsize$\pm$15} & $+$4 {\scriptsize$\pm$45} & 16 \\
+Lease soft limit 6, 1.15X & 3 & $-$20 {\scriptsize$\pm$14} & $-$33 {\scriptsize$\pm$15} & $+$20 {\scriptsize$\pm$37} & 8 \\
+dec6 + q8\_0 KV cache (vs dec6; seed 42) & 1 & $+$55 & $+$47 & $+$166 & 0 \\
+FIFO main line + \texttt{-b 128} & 3 & $+$5 {\scriptsize$\pm$5} & $-$1 {\scriptsize$\pm$2} & $-$2 {\scriptsize$\pm$11} & 0 \\
+FIFO main line + \texttt{-b 128}, 1.15X & 3 & $+$6 {\scriptsize$\pm$10} & $+$19 {\scriptsize$\pm$19} & $+$14 {\scriptsize$\pm$21} & 0 \\
+\bottomrule
+\end{tabular}

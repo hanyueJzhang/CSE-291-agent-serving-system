@@ -1,0 +1,299 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,microtype,booktabs,tabularx,graphicx,caption,subcaption,titlesec,enumitem,xcolor,amsmath}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{fancyvrb}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Memory-Aware Agent Edge Serving: Final Report},
+  pdfsubject={Agent-aware slot leasing on a memory-bounded llama.cpp server}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.08}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.4em}{}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{nosep,leftmargin=1.2em}
+\newcommand{\X}{\ensuremath{X}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Every number below that is computed from results/ comes from this file,
+% written by `python -m analysis.final_report`.
+\input{generated/macros.tex}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Memory-Aware Agent Edge Serving}\\[4pt]
+{\large Keeping Agent Context Where It Is: Slot Leases on a Memory-Bounded \code{llama.cpp} Server}\\[6pt]
+{\normalsize James Zhang, Lexie Zhou, Bobby Zhu}\\[2pt]
+{\normalsize CSE 291A --- Final Report (Phase 1 and Phase 2)}
+\end{center}
+
+\begin{abstract}
+\noindent Multi-step LLM agents alternate between model calls and tool calls and carry a growing context from step to step. On a single 10\,GB GPU serving Llama-3.1-8B with \code{llama.cpp}, we ask how admission and scheduling decisions can improve completed agent work while memory stays bounded. Phase~1 built a reproducible FIFO baseline, an adapted Mooncake tool-agent workload, and showed that the GPU's token throughput is the bottleneck: once it is saturated, latency is set by how much of it is wasted. Phase~2 measured where that waste is. Decode takes most of each task's time, the KV pool is only about a third full on average, and the remaining waste is follow-ups that queue behind other work and then re-prefill history that another request overwrote while the agent waited for a tool. We first tuned the fixed baseline jointly over slots, host cache and concurrency (the \emph{main line}; task P95 \MainVsFifoPninetyfive{} versus the Phase~1 FIFO baseline), then built an agent-aware \emph{slot lease}: a task leases one slot of an 8-slot shared KV pool from its first step to its last, the slot is held across short tool waits, and new tasks are admitted only while fewer than six requests decode and the leased contexts fit the pool. Against the tuned main line on the same tasks (three seeds, paired), the lease with chunked prefill cuts task P95 by \BestPninetyfiveLNinetyFiveAbs{} at $0.95\X$ and \BestPninetyfiveLOneFifteenAbs{} at $1.15\X$ overload, and new-task TTFT P95 by \BestTtftLNinetyFiveAbs{} and \BestTtftLOneFifteenAbs{}, with every task completed, identical outputs, the same throughput, about 0.7\,GiB less GPU memory and 4\,GiB less host memory. Chunked prefill alone does nothing for the FIFO main line; it pays off only once the lease has removed re-prefill. The gains shrink at light load, hold on two other trace windows, and disappear when tool waits outgrow the 2\,s hold.
+\end{abstract}
+
+\section{Problem and approach}
+\label{sec:intro}
+An agent task issues several dependent LLM requests. Between them it waits for tools, and each follow-up request carries the conversation so far. A local runtime such as \code{llama.cpp} keeps each request's KV cache in a fixed \emph{slot} of a KV pool that is reserved at startup. While an agent waits for a tool, its slot can be handed to another request; the agent's history is then overwritten and must be recomputed (re-prefilled) when it returns. Admitting more requests uses idle slots but slows every decode step; admitting fewer leaves the GPU idle. The project question is how admission and scheduling can improve completed agent work under this bounded memory.
+
+Our answer follows a chain of measurements, each pointing at the next largest waste:
+\begin{enumerate}
+\item \textbf{Phase 1 baseline (\S\ref{sec:phase1}).} FIFO with fixed concurrency saturates the GPU; above that point, task latency is queueing. Re-prefill grows with load, and a host-RAM prompt cache removes it but barely improves the tail.
+\item \textbf{Diagnosis (\S\ref{sec:diag}).} Decode dominates; the KV pool is underused; and follow-ups lose time twice, by queueing behind new work and by re-prefilling. Slot-placement and slot-hold heuristics under FIFO admission are worth only a few percent.
+\item \textbf{Tuned baseline (\S\ref{sec:baseline}).} A fifth slot plus a 4\,GiB host cache and one request of headroom (FIFO $c{=}6$) is the best fixed configuration we found. Every policy is compared with it.
+\item \textbf{Policies (\S\ref{sec:policy}).} Adaptive admission tunes the concurrency limit online; the \emph{slot lease} keeps each task's context in its own slot of a shared KV pool; a decode limit and KV budget bound how much work is admitted; chunked prefill is the complementary engine setting.
+\item \textbf{Evaluation (\S\ref{sec:eval}).} Paired comparison at two loads, an ablation, three other workloads, longer tool waits, and the course's checks (completion, outputs, throughput, memory, overhead, fairness).
+\end{enumerate}
+
+\section{System, workloads and methodology}
+\label{sec:method}
+\textbf{Platform.} Llama-3.1-8B-Instruct, Q4\_K\_M, on \code{llama.cpp} commit \code{972b5fc} (\code{llama-server}), RTX 3080 (10\,GB), Ryzen 7 7700X, 32\,GB RAM, WSL2 Ubuntu 24.04. The model and precision are fixed throughout. Each slot holds up to 6,144 tokens. The Phase~1 baseline uses four slots (a 24,576-token KV pool); the main line uses five; the lease configurations use an 8-slot \emph{shared} pool (\code{--kv-unified}, 24,576 tokens in total, at most 6,144 per slot), so they have the same KV memory as the baseline but more slots. A host-RAM prompt cache (\code{--cache-ram}) is the runtime's fixed cache policy: evicted prompts are saved to host memory and restored on a prefix match.
+
+\textbf{Runner and schedulers.} Our client (\code{workload/runner.py}) replays tasks at their arrival times, sleeps for each tool wait, and sends every LLM step to a pluggable scheduler (\code{scheduler/}) that decides when a request is dispatched and, for the lease, to which slot (\code{id\_slot}). Requests use \code{ignore\_eos}, so every request generates exactly its configured number of tokens.
+
+\textbf{Workloads.} Phase~1 used a synthetic mix (chat, long-context QA, three-call agents). The main workload adapts Mooncake's FAST'25 tool-agent trace (Appendix~\ref{app:mooncake}): three 900\,s windows W1--W3; each trace request becomes a three-step task (step 0 from the trace with input scaled to $1/4$; then a $\mathcal{U}[0.5,2]$\,s tool wait, a follow-up adding 300 tokens and generating 128; a 1\,s tool wait; a final follow-up adding 300 tokens and generating 256). Prompts are rebuilt from the trace's block hashes, so shared prefixes stay shared. An overloaded calibration run gives a sustainable rate of $\X = 0.3305$ tasks/s on W1. Load is set by sampling whole prefix families, not by rescaling time: $0.75\X$, $0.95\X$ and $1.15\X$ are 223, 282 and 341 tasks on W1. W2 and W3 use the task count of W1 at $0.95\X$.
+
+\textbf{Metrics.} Task latency runs from arrival to the end of the last step and includes tool waits; we report P50 and P95. \emph{New-task TTFT} is a task's arrival to its first token (it exposes starvation of new tasks). \emph{Wait} is ready-to-slot time, including any wait inside \code{llama-server}. \emph{Avoidable re-prefill} is the prefill time spent on history tokens a follow-up had already processed (\code{analysis.reprefill}). Throughput is completed tasks over the first-arrival-to-last-completion span; while the system keeps up it equals the arrival rate (\S\ref{sec:checks}). GPU memory, server RSS and KV tokens in use are sampled every 0.5\,s. Definitions are in \code{analysis/METRICS.md}.
+
+\textbf{Paired comparison and noise.} Seeds 42, 43 and 44 generate different task samples, arrival jitter and tool waits; a given seed, load and window is the same workload instance for every policy. Seed-to-seed variation is larger than many policy effects, so a policy run is only compared with a main-line run of the same instance, and we report the mean $\pm$ sample standard deviation of the per-seed relative change. The baseline is run back to back with the policy where possible; policies run in later sweeps are paired with the reference sweep by seed. The main line at W1 $0.95\X$ was rerun in five sweeps; across them, its per-seed P50, P95 and TTFT P95 stayed within \NoisePfifty, \NoisePninetyfive{} and \NoiseTtft{} of their means. Differences below that, especially in TTFT, are not conclusive.
+
+\section{Phase 1: FIFO baseline and the bottleneck}
+\label{sec:phase1}
+Phase~1 characterized FIFO with fixed concurrency (figures in Appendix~\ref{app:phase1}). On the synthetic mix, throughput saturates near 1 task/s at 89--94\% GPU utilization and task P95 grows with queueing; larger initial contexts lengthen follow-up prefill; longer tool waits lower follow-up prompt reuse from 41\% to 4\%, because other requests overwrite the waiting agent's slot. Failures occur only when a single task's context outgrows its slot, so context footprint must be checked at admission. KV memory is reserved at startup and peak GPU memory is set by configuration, not load.
+
+On W1 with FIFO $c{=}5$ and no host cache, avoidable re-prefill takes \PoneReprefillFiveZero{}\%, \PoneReprefillSevenFive{}\% and \PoneReprefillNineFive{}\% of GPU-busy time at $0.50\X$, $0.75\X$ and $0.95\X$ (three seeds). A host prompt cache removes most of it (\PoneCacheFourgReprefill\% at 4\,GiB, \PoneCacheEightgReprefill\% at 8\,GiB) but changes task P95 by only \PoneCacheFourgPninetyfive{} and \PoneCacheEightgPninetyfive; at 1 and 2\,GiB it raises P95 by \PoneCacheOnegPninetyfive{} and \PoneCacheTwogPninetyfive, because every request pays to save its prompt. Phase~1 therefore proposed keeping context in GPU slots by scheduling rather than restoring it from host RAM. Phase~2 first measured how much that could be worth.
+
+\section{Where the time goes}
+\label{sec:diag}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/diagnosis.pdf}
+\caption{(a) KV tokens in use under the Phase~1 FIFO baseline (4 slots, $c{=}5$, W1 $0.95\X$, seed 42). (b, c) Decode speed against the number of requests decoding at once, on the 8-slot shared pool, from requests whose decode did not overlap another request's prefill (\code{analysis.prefill\_stall}; W1 $0.95\X$ lease runs, three seeds; points with at least 10 requests).}
+\label{fig:diag}
+\end{figure}
+
+\textbf{Decode dominates, and batching it has diminishing returns.} A main-line task at W1 $0.95\X$ spends \BrkMainDecodeLNinetyFive\,s decoding and only \BrkMainPrefillLNinetyFive\,s in prefill (Figure~\ref{fig:breakdown}). A request's per-token decode time rises from \DecodeMsLow\,ms alone to \DecodeMsHigh\,ms with \DecodeBusyHigh{} decoding together, so aggregate decode rate grows sublinearly, from \DecodeTputLow{} to \DecodeTputHigh{} tokens/s (Figure~\ref{fig:diag}b,c). Throughput already equals the arrival rate at $0.95\X$ for every configuration, so scheduling cannot add capacity here. It can only remove wasted work and reorder who waits.
+
+\textbf{The KV pool is mostly empty.} Under the Phase~1 baseline the four 6,144-token slots hold \KvOccupancy{} of the pool on average over three seeds (Figure~\ref{fig:diag}a). Task contexts are much shorter than a slot, so a fixed four-way split wastes memory that could host more contexts.
+
+\textbf{Follow-ups lose time twice.} At $0.95\X$, a main-line task spends \BrkMainFirstWaitLNinetyFive\,s waiting for its first step and \BrkMainFollowupWaitLNinetyFive\,s waiting for its two follow-ups (\BrkMainFollowupWaitLOneFifteen\,s at $1.15\X$). When a follow-up does get a slot, its history has often been overwritten: on the baseline, follow-ups reuse only 32\% of their prompt tokens, and avoidable re-prefill costs about 150\,s per run, \FifoRepShareLNinetyFive{} of all prefill time (Table~\ref{tab:req}). The main line's host cache brings this down to \MainRepShareLNinetyFive{} but not the waiting.
+
+\textbf{Heuristics under FIFO admission are worth little.} We replayed the measured request timeline of the baseline (\code{analysis.slot\_replay}, seed 42) under other slot choices. The best choice, overwriting the slot of a finished task first, keeps 47.4\% / 48.8\% of follow-up history at $c{=}4$ / $5$, against 46.3\% / 46.8\% for \code{llama.cpp}'s own prefix-then-LRU rule (the replay reproduces the server's measured 47.5\% / 48.1\%). Holding a slot for 1\,s after a step would save 122\,s of prefill at $c{=}4$ but idle 224 slot-seconds, because under FIFO with four or five slots every held slot blocks other ready work. Dispatch gaps are negligible (median hand-off 17\,ms; slots idle while work is ready 0.6\% of the time, \code{analysis.slot\_gaps}). The opportunity is therefore not \emph{which} slot to overwrite but avoiding the overwrite: keeping a task's history in place while it is at a tool, which needs spare slots so that holding one does not block new work.
+
+\section{The tuned fixed baseline}
+\label{sec:baseline}
+\begin{table}[!tb]
+\centering\small
+\input{generated/tab_baselines.tex}
+\caption{Fixed-configuration FIFO baselines on W1 $0.95\X$, change versus the main line on the same instance (mean {\scriptsize$\pm$ s.d.}, three seeds; wait and re-prefill show the mean change only). The first row was run back to back with the main line; the others are paired by seed with a separate main-line sweep.}
+\label{tab:baselines}
+\end{table}
+
+The course asks for a comparison against the best fixed-concurrency baseline. Phase~1 tuned only concurrency on four slots. We tuned slots, host cache and concurrency jointly on W1 $0.95\X$ (Table~\ref{tab:baselines}). Two mechanisms each solve half the problem: an extra slot reduces waiting, and the host cache reduces re-prefill. Combined they reinforce each other: less re-prefill frees slots sooner, which further shortens waits. The best configuration, five slots, a 4\,GiB host cache and FIFO $c{=}6$, is the \emph{main line}. Against the Phase~1 baseline (FIFO $c{=}5$, four slots, no cache) run back to back, it lowers task P50 by \MainVsFifoPfiftyAbs, P95 by \MainVsFifoPninetyfiveAbs{} and new-task TTFT P95 by \MainVsFifoTtftAbs{} at $0.95\X$, and P95 by \MainVsFifoPninetyfiveOverloadAbs{} at $1.15\X$. FIFO on the 8-slot shared pool did \emph{not} beat it: more slots without a host cache improve P50 but not the tail. The best fixed limit is consistently ``all slots busy plus about one request waiting inside the server''; fewer starves the GPU between requests, more slows every decode. The main line is a strong baseline: most of the improvement over Phase~1 comes from server configuration, so the policy results below measure what scheduling adds on top of it.
+
+\section{Policies}
+\label{sec:policy}
+\subsection{Adaptive admission}
+Because the best fixed limit moves with the server configuration, the adaptive scheduler (\code{scheduler/adaptive.py}) finds it online. For each completed request it estimates the time spent queued inside \code{llama-server} (first token minus prefill time minus dispatch); over the last 16 completions, Little's law gives the mean server queue length $Q$. Every 8 completions it lowers the limit if $Q > 1.25$, raises it if $Q < 0.25$ and the limit actually held a request back, and otherwise keeps it. An overload guard lets ready follow-ups go first while a first step has waited over 20\,s. On five slots it spends \AdaptSixShareLow--\AdaptSixShareHigh{} of evaluations at a limit of six, i.e.\ it rediscovers the hand-tuned point (Figure~\ref{fig:adaptive}, Appendix~\ref{app:extra}). It only changes how many requests enter the server, so it cannot prevent re-prefill.
+
+\subsection{Slot leases on a shared KV pool}
+The lease scheduler (\code{scheduler/lease.py}) admits whole tasks instead of single requests:
+\begin{itemize}
+\item \textbf{Lease.} A task leases one slot from its first step to its last; every request is pinned to that slot with \code{id\_slot}. A returning follow-up goes straight to its slot, ahead of waiting first steps, and prefills only the newly appended tokens.
+\item \textbf{Hold.} When a step finishes and the task has steps left, the slot is held for up to $h = 2$\,s if the running mean of observed tool waits after this step is at most $h$; otherwise it is released at once. The 2\,s default is the break-even point between idling one slot and re-prefilling a 2,000-token history, priced in lost output tokens (\code{analysis.prefill\_stall}: 1.9\,s with three slots busy, 3.1\,s with four).
+\item \textbf{New tasks} take free, unheld slots in arrival order, preferring a slot whose task finished and that shares the longest prefix.
+\item \textbf{Shared pool.} On five ordinary slots, leases and holds leave too few slots for new tasks. An 8-slot shared pool gives the same 24,576 KV tokens three more slots, so holding a slot no longer blocks new work.
+\end{itemize}
+With six leases (\emph{Lease-6}), at most six tasks hold slots. Its weakness is new-task TTFT: new tasks may wait for slots that are only held, not working.
+
+\subsection{Decode limit and KV budget (dec6)}
+\emph{dec6} uses all eight slots but admits a new task only while fewer than six slots are \emph{decoding}; held slots do not count, so a new task never waits for an agent that is at a tool. This bounds the decode batch, which keeps per-token speed (Figure~\ref{fig:diag}b). A KV budget also admits a new task only if the estimated peak contexts of all live tasks plus its own fit the 24,576-token pool; without it, eight leases filled the pool under overload and requests failed (\S\ref{sec:neg}). Peak estimates use each step's prompt growth and \code{max\_output\_tokens}.
+
+\subsection{Chunked prefill}
+After the lease, the remaining prefill is mostly new tasks' first prompts (median about 1.6K tokens). By default \code{llama-server} processes up to 2,048 prompt tokens in one batch with every decoding slot's next token, so all decoding slots stall for that batch. In the lease runs 18--19\% of decode time overlaps another slot's prefill, and each overlapping second adds 0.96\,s to the decoding request (\code{analysis.prefill\_stall}, Lease-6, $0.95\X$). Setting \code{-b 128 -ub 128} splits prompts into 128-token batches, so decoding slots advance between chunks. This is a server flag, not a scheduler; we evaluate it on both the main line and dec6.
+
+\section{Evaluation}
+\label{sec:eval}
+\subsection{Main results}
+\begin{table}[!tb]
+\centering\small
+\input{generated/tab_main.tex}
+\caption{Change versus the main line (FIFO $c{=}6$, 5 slots, 4\,GiB host cache) on W1, same tasks per seed; mean {\scriptsize$\pm$ s.d.} of per-seed relative change in \%, seeds 42--44. Negative is better. TTFT is new-task time to first token. $^\dagger$The Phase~1 baseline, for reference.}
+\label{tab:main}
+\end{table}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/main_results.pdf}
+\caption{Per-seed relative change versus the main line (dots) and their mean (bars), W1. Same data as Table~\ref{tab:main}.}
+\label{fig:main}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:main} summarize the comparison; Figure~\ref{fig:cdf} shows the full latency distributions.
+\begin{itemize}
+\item \textbf{Adaptive admission} improves everything at $0.95\X$ (P50 and P95 \AdaptivePninetyfiveLNinetyFive, TTFT \AdaptiveTtftLNinetyFive) without touching the server, but does not help under overload: P95 \AdaptivePninetyfiveLOneFifteen{} $\pm$\AdaptivePninetyfiveLOneFifteenSd{} and TTFT \AdaptiveTtftLOneFifteen. Its re-prefill is unchanged (\AdaptiveReprefillLNinetyFive).
+\item \textbf{Lease-6} cuts P50 / P95 by \LeaseSixPfiftyLNinetyFiveAbs{} / \LeaseSixPninetyfiveLNinetyFiveAbs{} at $0.95\X$ and \LeaseSixPfiftyLOneFifteenAbs{} / \LeaseSixPninetyfiveLOneFifteenAbs{} at $1.15\X$, with consistent signs across seeds, but raises new-task TTFT P95 by \LeaseSixTtftLNinetyFiveAbs.
+\item \textbf{dec6} trades a little task latency for TTFT. Against Lease-6 on the same instances it changes TTFT P95 by \DecSixVsLeaseTtftLNinetyFive{} / \DecSixVsLeaseTtftLOneFifteen{} and P95 by \DecSixVsLeasePninetyfiveLNinetyFive{} / \DecSixVsLeasePninetyfiveLOneFifteen{} ($0.95\X$ / $1.15\X$), bringing TTFT back to the main line's level (\DecSixTtftLNinetyFive{} / \DecSixTtftLOneFifteen).
+\item \textbf{dec6 with chunked prefill} is best on every metric at both loads: P50 \BestPfiftyLNinetyFive, P95 \BestPninetyfiveLNinetyFive, TTFT \BestTtftLNinetyFive{} at $0.95\X$; P50 \BestPfiftyLOneFifteen, P95 \BestPninetyfiveLOneFifteen, TTFT \BestTtftLOneFifteen{} at $1.15\X$. Its TTFT gain varies widely by seed (Figure~\ref{fig:main}) and is within the noise floor at $0.95\X$; the task-latency gains are not.
+\end{itemize}
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/latency_cdf.pdf}
+\caption{Task latency CDF, all tasks of seeds 42--44 pooled (847 tasks at $0.95\X$, 1,023 at $1.15\X$). Log scale.}
+\label{fig:cdf}
+\end{figure}
+
+\subsection{Where the gain comes from}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/time_breakdown.pdf}
+\caption{Mean time per task split into waiting for a slot (first step; follow-ups), server prefill and decode time, and tool time, seeds 42--44. ``Other'' (HTTP, client) is under 2\,ms.}
+\label{fig:breakdown}
+\end{figure}
+Figure~\ref{fig:breakdown} decomposes each task's latency. The lease removes follow-up waiting almost entirely (\BrkMainFollowupWaitLNinetyFive\,s $\to$ \BrkBestFollowupWaitLNinetyFive\,s at $0.95\X$, \BrkMainFollowupWaitLOneFifteen\,s $\to$ \BrkBestFollowupWaitLOneFifteen\,s at $1.15\X$) and with it avoidable re-prefill (\BestReprefillLNinetyFive{} and \BestReprefillLOneFifteen; from \MainReprefillLNinetyFiveVal\,s and \MainReprefillLOneFifteenVal\,s per run to about 0.3--1.3\,s, Table~\ref{tab:req}). The lease's 564--682 holds per run all found their follow-up; no held history was overwritten and no request ran on the wrong slot (\code{scheduler\_summary} in each run's \code{run\_config.json}). The price is paid by first steps: with Lease-6 they wait longer than on the main line (\LeaseSixFirstQueueLNinetyFive{} / \LeaseSixFirstQueueLOneFifteen). dec6 and chunked prefill take most of it back (first-step wait \BestFirstQueueLNinetyFive{} / \BestFirstQueueLOneFifteen{} for the best configuration), and chunked prefill also shortens decode, because decoding requests are no longer stalled by a whole prompt batch. Server prefill per task grows slightly with the lease (\BrkMainPrefillLNinetyFive\,s $\to$ \BrkBestPrefillLNinetyFive\,s) because the shared pool has no host cache, so new tasks reuse cross-task template prefixes less often; \S\ref{sec:general} shows where this matters.
+
+The memory-management view: the main line uses 4\,GiB of host RAM to bring evicted history back; the lease keeps history in GPU slots that would otherwise sit empty (the shared pool's 24,576 tokens are the same budget as the four-slot baseline) and spends the spare slots on holds instead of on admitting more decode work. The decode limit then decides how much of that memory is turned into concurrent work.
+
+\subsection{Chunked prefill needs the lease}
+\label{sec:chunk}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/chunked_prefill.pdf}
+\caption{(a) Task P95 versus the main line with and without \code{-b 128}, for FIFO and dec6, three seeds. (b) Chunk size on dec6: change versus dec6 with the default 2,048-token batch, same sweep (\code{-b 512}: seed 42 only).}
+\label{fig:chunk}
+\end{figure}
+The same flag on the FIFO main line changes P95 by \MainChunkPninetyfiveLNinetyFive{} at $0.95\X$ and \MainChunkPninetyfiveLOneFifteen{} at $1.15\X$ (Figure~\ref{fig:chunk}a), while on dec6 it lowers P95 by a further \BestVsDecSixPninetyfiveLNinetyFiveAbs{} / \BestVsDecSixPninetyfiveLOneFifteenAbs{} and TTFT by \BestVsDecSixTtftLNinetyFiveAbs{} / \BestVsDecSixTtftLOneFifteenAbs. Chunking makes every prefill take longer: on dec6 the measured prefill rate changes by \ChunkPrefillRateLNinetyFive{} / \ChunkPrefillRateLOneFifteen{} (change in uncached prompt tokens per prefill second), and on the main line total prefill time rises by \MainChunkPrefillTotalLNinetyFive{} / \MainChunkPrefillTotalLOneFifteen{} and avoidable re-prefill time by \MainChunkReprefillLNinetyFive{} / \MainChunkReprefillLOneFifteen{} ($0.95\X$ / $1.15\X$). On the main line, follow-ups still re-prefill or restore history and still queue, so a slower prefill sits on their critical path. Once the lease has removed re-prefill and follow-up waiting, the remaining prefill is mostly new tasks' first prompts, and splitting them so that decoding continues is a net gain. These prefill times are measured; that they explain the main-line loss is our inference. Smaller chunks help more: \code{-b 512} recovers about a third of the gain of \code{-b 256} and \code{-b 128}, which are within noise of each other (Figure~\ref{fig:chunk}b). Scheduler and engine setting are complementary, not additive.
+
+\subsection{Generalization and where the policy helps little}
+\label{sec:general}
+\begin{table}[!tb]
+\centering\small
+\input{generated/tab_general.tex}
+\caption{Best configuration (dec6 + \code{-b 128}) versus the main line on other loads and trace windows, three seeds each (\%). Each W2/W3 and $0.75\X$ pair ran back to back. Re-prefill and throughput show the mean change only.}
+\label{tab:general}
+\end{table}
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/generalization.pdf}
+\caption{Best configuration versus the main line by workload; dots are seeds. Red bars are regressions.}
+\label{fig:general}
+\end{figure}
+
+\textbf{Lighter load and other windows.} The best configuration lowers P50 and P95 on every workload and every seed (Table~\ref{tab:general}, Figure~\ref{fig:general}). The gain tracks how congested the main line is: smallest at $0.75\X$ (P95 \GenWOneLSevenFivePninetyfive), largest at $1.15\X$ and on W2, whose main line is slowest. Re-prefill falls by 92--98\% everywhere. New-task TTFT does not generalize: it improves on W1, is flat on W2 (\GenWTwoTtft{} $\pm$\GenWTwoTtftSd) and worsens on W3 (\GenWThreeTtft{} $\pm$\GenWThreeTtftSd, every seed). On W3, the main line's first steps already wait little, and the lease configuration's first-step prefill is slower because the shared pool has no host cache to restore cross-task template prefixes: \WThreeFirstCachedBest{} of first-step prompt tokens hit the cache, against \WThreeFirstCachedMain{} on the main line. dec6 without chunking shows the same W3 regression (\WThreeDecSixTtft), so it comes from the pool configuration, not from chunking.
+
+\textbf{Longer tool waits break the hold.} With both tool waits four times longer (2--8\,s and 4\,s; seed 42 only, Table~\ref{tab:tool4x}), the scheduler's running estimate exceeds the 2\,s hold limit, so it releases slots at once: 564 releases and 2 holds. Without a host cache, re-prefill rises to \ToolHoldTwoReprefill{} of the main line's and P95 rises \ToolHoldTwoPninetyfiveAbs. Raising the hold to 6\,s restores the holds and brings task latency back to parity (P95 \ToolHoldSixPninetyfive), not below. TTFT more than doubles in both, apparently because more live tasks reserve KV budget; this is untested. The benefit therefore holds only while tool waits fit within the hold; slower tools need a hold and KV budget designed for them, or host caching on the shared pool (which crashes in this \code{llama.cpp} version, \S\ref{sec:neg}).
+
+\begin{table}[!htb]
+\centering\small
+\input{generated/tab_tool4x.tex}
+\caption{W1 $0.95\X$ task set with 4$\times$ longer tool waits, seed 42, change versus the main line on the same tasks (\%).}
+\label{tab:tool4x}
+\end{table}
+
+\subsection{Completed work, memory, overhead and fairness}
+\label{sec:checks}
+\begin{table}[!tb]
+\centering\small
+\input{generated/tab_requirements.tex}
+\caption{Completion, throughput and memory on W1, totals or means over seeds 42--44. Throughput equals the offered rate unless the system falls behind (FIFO c5 at $1.15\X$). Peak GPU memory is the whole device (NVML); RSS is the \code{llama-server} process.}
+\label{tab:req}
+\end{table}
+\textbf{No skipped tasks, same outputs.} Every task of every configuration in Table~\ref{tab:req} completed. Each run generates exactly its configured output tokens, and for every pair we compared each task's output-token total with the baseline's: they are identical, so no gain comes from dropping tasks or shortening outputs. (The model's text is not graded; with fixed lengths and \code{ignore\_eos}, the scheduler cannot change the work requested.)
+
+\textbf{Throughput.} At $0.95\X$ all configurations complete \BestTputLNinetyFiveVal{} tasks/s, the arrival rate. At $1.15\X$ the Phase~1 baseline falls behind (\FifoCFiveTputLOneFifteenVal{} tasks/s); the main line keeps up at \MainTputLOneFifteenVal, and the lease configurations at up to \BestTputLOneFifteenVal{} (\BestTputLOneFifteen). Our result is lower latency at a given load, not higher peak throughput; the policy saves work (re-prefill and stalls) that is a few percent of GPU time, so we expect a small capacity gain that we did not measure directly.
+
+\textbf{Memory.} The lease configurations need no host cache: peak \code{llama-server} RSS is \BestRssLNinetyFive\,GiB against the main line's \MainRssLNinetyFive\,GiB, and peak GPU memory is \BestGpuLNinetyFive\,GiB against \MainGpuLNinetyFive\,GiB (the main line has a fifth 6,144-token slot). With dec6 the KV tokens in use peak at about 24,200 of the 24,576-token pool, i.e.\ the KV budget keeps the pool nearly full but never over.
+
+\textbf{Policy overhead.} All schedulers run in the client process and make one decision per request; none adds work on the GPU. The median time from a request becoming ready to being sent is \LeaseDispatchMsLNinetyFive\,ms for the lease configurations at $0.95\X$ (\LeaseDispatchMsLOneFifteen\,ms at $1.15\X$), including the decision itself.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/fairness.pdf}
+\caption{Per-task latency change of the best configuration versus the main line, by task-size quartile (same task in both runs; \FairPairsLNinetyFive{} task pairs at $0.95\X$, \FairPairsLOneFifteen{} at $1.15\X$). Bars are medians; whiskers span the 25th--75th percentile.}
+\label{fig:fair}
+\end{figure}
+\textbf{Long tasks are not penalized.} Pairing each task with itself in the main-line run, the largest quartile by output tokens finishes \FairQfourMedianLNinetyFive{} (median) at $0.95\X$ and \FairQfourMedianLOneFifteen{} at $1.15\X$; only \FairQfourSlowerLNinetyFive{} and \FairQfourSlowerLOneFifteen{} of those tasks are slower (Figure~\ref{fig:fair}). Ranking by first-step prompt length gives the same picture. The lease does not reorder by size; it lets every task's follow-ups run without queueing, and the decode limit protects per-token speed for long outputs.
+
+\subsection{Negative results and ablations}
+\label{sec:neg}
+\begin{table}[!tb]
+\centering\small
+\input{generated/tab_negative.tex}
+\caption{Variants that did not improve on the best configuration, change versus the main line (\%), seeds 42--44 unless noted. ``Not ok'' counts failed tasks over all seeds.}
+\label{tab:neg}
+\end{table}
+Table~\ref{tab:neg} lists what did not work. \textbf{Lease on five plain slots} removes re-prefill too, but holds leave new tasks without slots (TTFT \NegLeasePFiveTtft). \textbf{Eight leases} speed up new tasks but slow every decode and, at $1.15\X$, fill the shared pool: \NegLeaseEightOneOneFiveNotOk{} tasks failed with ``context size has been exceeded'', which the KV budget in dec6 prevents. A \textbf{soft limit} (6 leases, spill-over after 2\,s) behaves like eight leases, because bursts are exactly when it spills over. \textbf{Continuation-first} ordering on the main line helps P95 (\NegCfOneFivePninetyfive) at a TTFT cost, but combined with adaptive admission it is worse than either. \textbf{Startup trim} of the adaptive limit and \textbf{q8\_0 KV} (decode slower on this GPU and build) both hurt. \textbf{Shared pool plus host cache} collapses throughput (\NegFifoKvuEightCramTput) in this \code{llama.cpp} version; we did not find the root cause.
+
+\section{Limitations}
+\label{sec:limits}
+\begin{itemize}
+\item \textbf{One machine, one model, one engine build.} Several conclusions (q8 KV slower, shared pool with host cache unusable, the 2\,s break-even) are specific to the RTX 3080 and \code{llama.cpp} \code{972b5fc}.
+\item \textbf{Tuned on the evaluation workload.} The main line and the lease parameters were chosen on W1 $0.95\X$. W2, W3, $0.75\X$ and $1.15\X$ act as held-out checks, and on them the latency gains hold but TTFT does not (W3).
+\item \textbf{Three seeds.} Run-to-run variation of the main line is up to \NoisePninetyfive{} in P95 and \NoiseTtft{} in TTFT P95. Some policies (adaptive, chunked prefill) were paired with a main line from an earlier sweep.
+\item \textbf{Synthetic agent structure.} The Mooncake trace has no sessions or tools; every task has the same three-step shape and short tool waits. The tool-wait sensitivity test uses one seed.
+\item \textbf{Fixed-length outputs.} Using \code{ignore\_eos} makes comparisons exact, but the KV budget relies on known \code{max\_output\_tokens}; with variable outputs it would need an estimate.
+\item \textbf{Throughput capacity not measured.} We did not raise load until each configuration falls behind, so the capacity gain is an estimate.
+\end{itemize}
+
+\section{Conclusion}
+On a memory-bounded single-GPU server, agent workloads are decode-bound, and the scheduling opportunity is not raw throughput but the waste around it: agents' histories overwritten during tool waits and re-prefilled, follow-ups queued behind new work, and prefill batches that stall decoding. Restoring history from a host cache recovers reuse but not latency; keeping it in place does. Leasing a slot per task on a shared KV pool, bounding the decode batch, and capping admitted context by the pool size reduces task P95 by \BestPninetyfiveLNinetyFiveAbs--\BestPninetyfiveLOneFifteenAbs{} against a jointly tuned FIFO baseline, with the same KV memory as the Phase~1 baseline, no host cache, every task completed and the same outputs. The policy helps little at light load, and stops helping when tool waits exceed the hold, which is the next thing to design for.
+
+\clearpage
+\appendix
+\section{Reproducing this report}
+\label{app:repro}
+All raw measurements are in \code{results/} (one folder per run: \code{run\_config.json}, \code{requests.csv}, \code{tasks.csv}, \code{memory.csv}; format in \code{results/SCHEMA.md}). Every table, figure and number above that refers to a run is regenerated with
+\begin{Verbatim}[fontsize=\footnotesize]
+pip install -r requirements.txt
+python -m analysis.final_report        # -> report/final/{figures,generated}
+cd report/final && latexmk -pdf main.tex
+\end{Verbatim}
+\code{analysis/final\_report/compare.py} lists, for every comparison, the policy runs, the baseline runs and whether they ran in the same sweep; \code{generated/numbers.json} keeps every per-seed value. The diagnostic numbers in \S\ref{sec:diag} and \S\ref{sec:policy} come from
+\begin{Verbatim}[fontsize=\footnotesize]
+D=results/phase2_diag
+python -m analysis.slot_replay   $D/w1_fifo_c4_l95 $D/w1_fifo_c5_l95
+python -m analysis.slot_gaps     $D/w1_fifo_c4_l95 $D/w1_fifo_c5_l95
+python -m analysis.prefill_stall $D/w1_fifo_c5_l95 results/phase2_stress/w1_fifo_c5_l115_s4?
+python -m analysis.prefill_stall results/phase2_lease_dec/w1_lease_kvu8_c6_l95_s4?
+\end{Verbatim}
+Phase~1 figures (Appendix~\ref{app:phase1}) are produced by \code{python -m analysis.reporting.cli analysis/report\_specs/phase1.json} and \code{python -m analysis.reporting.reprefill\_figure}. Experiments are rerun from the plans in \code{scripts/sweeps/} with \code{python -m scripts.sweep <plan>.json}; \code{setup/} pins the engine build, model and server flags.
+
+\section{Mooncake trace adaptation}
+\label{app:mooncake}
+The FAST'25 tool-agent trace has 23,608 requests over 3,537\,s, each with an arrival time, input and output lengths and hash IDs of its 512-token prompt blocks. W1, W2 and W3 are $[0,900)$, $[900,1800)$ and $[1800,2700)$\,s. Each request becomes one task: requests with the same prefix family arrive a median of 114\,s apart, which looks like separate user turns rather than tool interactions. Step~0 keeps the output length (median 23--26 tokens) and scales the input to $1/4$; every block is rebuilt as 128 single-token words seeded by its hash, so identical prefixes stay identical. The two tool waits and follow-ups of the synthetic agent are appended; both follow-ups carry the full history. Tasks whose estimated peak context exceeds 95\% of a 6,144-token slot are dropped (8--11\% of requests). Load is set by adding whole prefix families in a fixed random order until $N$ tasks are selected, so lower-load sets are subsets of higher ones; per-task seeds make arrival jitter and tool waits identical across schedulers. Scaling input but not output makes the workload more decode-heavy than the trace; Phase~1 showed that scaling outputs too roughly doubles the re-prefill share, so our re-prefill numbers are conservative.
+
+\section{Phase 1 figures}
+\label{app:phase1}
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{../figures/phase1/capacity.pdf}\caption{Offered load, synthetic mix.}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{../figures/phase1/concurrency.pdf}\caption{Concurrency, synthetic mix.}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{../figures/phase1/tool_delay.pdf}\caption{Tool wait length.}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{../figures/phase1/context_growth.pdf}\caption{Initial context size.}\end{subfigure}
+\caption{Phase~1 FIFO characterization on the synthetic workload (four slots, concurrency four).}
+\label{fig:phase1}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{../figures/phase1/reprefill.pdf}
+\caption{Phase~1: avoidable re-prefill (share of GPU-busy time) and task P95 on W1 with the host cache off and at 8\,GiB; seeds 42--44.}
+\label{fig:p1reprefill}
+\end{figure}
+
+\section{Additional figures}
+\label{app:extra}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/adaptive_limit.pdf}
+\caption{Adaptive admission limit over time on five slots with a 4\,GiB host cache, W1 $0.95\X$. The limit settles at one or two above the slot count.}
+\label{fig:adaptive}
+\end{figure}
+
+\end{document}
