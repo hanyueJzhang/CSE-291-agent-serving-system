@@ -281,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     tool = [C.summarize(a) for a in C.TOOL4X]
     neg = [C.summarize(a) for a in C.NEGATIVE]
     baselines = [C.summarize(a) for a in C.BASELINES]
+    c5_early = C.summarize(C.BASELINE_C5_EARLY)
     check = {load: {a.key: C.summarize(a) for a in arms} for load, arms in C.BASECHECK_ARMS.items()}
     noise = C.noise_floor()
     p1 = phase1_numbers()
@@ -340,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
                               ("throughput_tasks_s", "Tput")):
             M.rel(macro_name("Neg", s["key"], short), s["metrics"][metric])
         M.add(macro_name("Neg", s["key"], "NotOk"), str(int(sum(s["check"]["tasks_not_ok"]))))
-    for s in baselines:
+    for s in baselines + [c5_early]:
         for metric, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
             M.rel(macro_name("Base", s["key"], short), s["metrics"][metric])
     for load in (95, 115):
@@ -404,7 +405,7 @@ def main(argv: list[str] | None = None) -> int:
         "story": story, "main_vs_fifo_c5": main_vs_c5, "main_vs_fifo_c5_l115": main_vs_c5_115,
         "chunk_main": chunk_main, "chunk_sizes": chunk_sizes, "dec6_vs_lease6": dec6_vs_lease6,
         "generalization": general, "w3_dec6": w3dec6, "tool4x": tool, "negative": neg, "noise_floor": noise,
-        "phase1": p1, "baselines": baselines, "baseline_check": check, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
+        "phase1": p1, "baselines": baselines, "baseline_c5_separate_sweep": c5_early, "baseline_check": check, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
         "adaptive_limit_share": adaptive_shares,
     }
     (gen_dir / "numbers.json").write_text(json.dumps(numbers, indent=1, default=str) + "\n", encoding="utf-8")

@@ -123,11 +123,15 @@ BASELINES = [
     Arm("b_c5_4g", "4 slots, c5, 4 GiB host cache", "cache_budget/w1_fifo_c5_l95_cram4g*", _P5, False),
     Arm("b_c5_8g", "4 slots, c5, 8 GiB host cache", "cache_budget/w1_fifo_c5_l95_cram8g*", _P5, False),
     Arm("b_p5_c6", "5 slots, c6, no cache", "phase2_p5_grid/w1_fifo_c6_p5_l95_s4?", _P5, False),
-    Arm("b_p5_c5_4g", "5 slots, c5, 4 GiB host cache", "phase2_p5_grid/w1_fifo_c5_p5_cram4g_l95_s4?", _P5, False),
+    # Run back to back with the main line (phase2_baseline_check); the earlier
+    # cross-sweep pairing of this configuration is BASELINE_C5_EARLY below.
+    Arm("b_p5_c5_4g_b2b", "5 slots, c5, 4 GiB host cache$^\\ddagger$", _bc(C5_P5, 95), _bc(MAIN, 95), True),
     Arm("b_kvu_c4", "8-slot shared pool, c4", "phase2_kvu_cap4_age5/w1_fifo_c4_kvu8_l95_s4?", _P5, False),
     Arm("b_kvu_c5", "8-slot shared pool, c5", "phase2_kvu_capped/w1_fifo_c5_kvu8_l95_s4?", _P5, False),
     Arm("b_kvu_c6", "8-slot shared pool, c6", "phase2_kvu_capped/w1_fifo_c6_kvu8_l95_s4?", _P5, False),
 ]
+BASELINE_C5_EARLY = Arm("b_p5_c5_4g", "5 slots, c5, 4 GiB host cache (separate sweep)",
+                        "phase2_p5_grid/w1_fifo_c5_p5_cram4g_l95_s4?", _P5, False)
 
 # Baseline check: which fixed configuration is the right baseline, and how much
 # cross-sweep pairing moved the headline. Per load: key -> arm.
