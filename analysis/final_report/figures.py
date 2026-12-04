@@ -14,7 +14,7 @@ from .runs import runs
 from .style import COLORS, PARTS, SHORT, plt, save, setup
 
 POLICIES = ["adaptive", "lease6", "dec6", "best"]
-LOAD_NAME = {95: "W1 0.95X", 115: "W1 1.15X (overload)"}
+LOAD_NAME = {95: "W1 0.95X", 115: "W1 1.15X (above X)"}
 
 
 def _arm(load: int, key: str) -> C.Arm:

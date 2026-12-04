@@ -139,7 +139,22 @@ def load(path: str | Path) -> Run:
     s0 = [r for r in ok_reqs if r["step_idx"] == "0"]
     prefill_s_total = sum((_f(r["prefill_ms"]) or 0) for r in ok_reqs) / 1000
     uncached = sum(int(r["prompt_tokens"] or 0) - int(r["cached_tokens"] or 0) for r in ok_reqs)
+    # Requests in flight at once (sent until finished, prefill included): how
+    # far returning follow-ups take the lease past its new-task decode limit.
+    ev = sorted([(_f(r["t_dispatch"]), 1) for r in ok_reqs] + [(_f(r["t_finish"]), -1) for r in ok_reqs])
+    cur = peak = 0
+    above6 = span = 0.0
+    last = None
+    for t, d in ev:
+        if last is not None:
+            span += t - last
+            above6 += (t - last) if cur > 6 else 0.0
+        cur += d
+        peak = max(peak, cur)
+        last = t
     run.extra.update({
+        "inflight_peak": peak,
+        "inflight_above6_pct": 100 * above6 / span if span else float("nan"),
         "prefill_s_total": prefill_s_total,
         "prefill_tokens_per_s": uncached / prefill_s_total if prefill_s_total else float("nan"),
         "first_step_cached_pct": 100 * sum(int(r["cached_tokens"] or 0) for r in s0) / max(sum(int(r["prompt_tokens"] or 0) for r in s0), 1),

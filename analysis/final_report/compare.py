@@ -191,10 +191,13 @@ def summarize(arm: Arm) -> dict[str, Any]:
     }
     for k in ("peak_gpu_mem_mb", "peak_server_rss_mb", "mean_kv_tokens", "peak_kv_tokens", "dispatch_p50_ms",
               "decode_ms_per_token_p50", "mean_gpu_util_pct", "tasks", "tasks_ok", "prefill_s_total",
-              "prefill_tokens_per_s", "first_step_cached_pct"):
+              "prefill_tokens_per_s", "first_step_cached_pct", "inflight_peak", "inflight_above6_pct"):
         out[k] = statistics.mean(p.extra[k] for p, _ in prs)
         out["base_" + k] = statistics.mean(b.extra[k] for _, b in prs)
     out["kv_capacity_tokens"] = prs[0][0].extra["kv_capacity_tokens"]
+    out["inflight_above6_pct_range"] = [min(p.extra["inflight_above6_pct"] for p, _ in prs),
+                                        max(p.extra["inflight_above6_pct"] for p, _ in prs)]
+    out["inflight_peak_max"] = max(p.extra["inflight_peak"] for p, _ in prs)
     out["scheduler_summary"] = [p.config.get("scheduler_summary") for p, _ in prs]
     return out
 

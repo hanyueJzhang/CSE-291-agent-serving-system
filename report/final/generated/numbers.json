@@ -155,7 +155,16 @@
     "base_prefill_tokens_per_s": 3197.077354475751,
     "first_step_cached_pct": 30.81999080410177,
     "base_first_step_cached_pct": 59.8778122264078,
+    "inflight_peak": 5,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 5,
     "scheduler_summary": [
      null,
      null,
@@ -316,7 +325,16 @@
     "base_prefill_tokens_per_s": 3179.3010488770847,
     "first_step_cached_pct": 59.164999609298604,
     "base_first_step_cached_pct": 59.164999609298604,
+    "inflight_peak": 6,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 6,
     "scheduler_summary": [
      null,
      null,
@@ -477,7 +495,16 @@
     "base_prefill_tokens_per_s": 3263.60222607281,
     "first_step_cached_pct": 59.56892967915636,
     "base_first_step_cached_pct": 59.31088724271722,
+    "inflight_peak": 7.666666666666667,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 5.1832722923930445,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     2.906300594473015,
+     7.062114489352905
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "final_limit": 7,
@@ -667,7 +694,16 @@
     "base_prefill_tokens_per_s": 3179.3010488770847,
     "first_step_cached_pct": 38.311781193617485,
     "base_first_step_cached_pct": 59.164999609298604,
+    "inflight_peak": 6,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 6,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -873,7 +909,16 @@
     "base_prefill_tokens_per_s": 3179.3010488770847,
     "first_step_cached_pct": 43.127497649628936,
     "base_first_step_cached_pct": 59.164999609298604,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 9.998091241096779,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     7.879308356763591,
+     13.015812819501406
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -1079,7 +1124,16 @@
     "base_prefill_tokens_per_s": 3290.629881651905,
     "first_step_cached_pct": 47.00423008802871,
     "base_first_step_cached_pct": 60.054860664462055,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 5.611726567065273,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.8990278506411293,
+     7.429006971162638
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -1287,7 +1341,16 @@
     "base_prefill_tokens_per_s": 3423.9433621550597,
     "first_step_cached_pct": 25.941418430422583,
     "base_first_step_cached_pct": 58.442564637578506,
+    "inflight_peak": 5,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 5,
     "scheduler_summary": [
      null,
      null,
@@ -1448,7 +1511,16 @@
     "base_prefill_tokens_per_s": 3423.9433621550597,
     "first_step_cached_pct": 58.442564637578506,
     "base_first_step_cached_pct": 58.442564637578506,
+    "inflight_peak": 6,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 6,
     "scheduler_summary": [
      null,
      null,
@@ -1609,7 +1681,16 @@
     "base_prefill_tokens_per_s": 3448.1121630511025,
     "first_step_cached_pct": 57.94457795110395,
     "base_first_step_cached_pct": 58.527878978597606,
+    "inflight_peak": 7.666666666666667,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 5.1739574134946285,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     3.623531660731104,
+     6.725454831083484
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "final_limit": 6,
@@ -1799,7 +1880,16 @@
     "base_prefill_tokens_per_s": 3423.9433621550597,
     "first_step_cached_pct": 30.19922383766602,
     "base_first_step_cached_pct": 58.442564637578506,
+    "inflight_peak": 6,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 6,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -2005,7 +2095,16 @@
     "base_prefill_tokens_per_s": 3423.9433621550597,
     "first_step_cached_pct": 38.03928406338473,
     "base_first_step_cached_pct": 58.442564637578506,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 21.45723771663227,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     17.362310936593925,
+     23.771303315283923
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -2211,7 +2310,16 @@
     "base_prefill_tokens_per_s": 3425.4285088831584,
     "first_step_cached_pct": 38.69440088576598,
     "base_first_step_cached_pct": 58.71875119517746,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 18.74873018699864,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     12.992499843008742,
+     27.040149106491725
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -2419,7 +2527,16 @@
   "base_prefill_tokens_per_s": 4105.981655009289,
   "first_step_cached_pct": 59.8778122264078,
   "base_first_step_cached_pct": 30.81999080410177,
+  "inflight_peak": 6,
+  "base_inflight_peak": 5,
+  "inflight_above6_pct": 0.0,
+  "base_inflight_above6_pct": 0.0,
   "kv_capacity_tokens": 30720,
+  "inflight_above6_pct_range": [
+   0.0,
+   0.0
+  ],
+  "inflight_peak_max": 6,
   "scheduler_summary": [
    null,
    null,
@@ -2580,7 +2697,16 @@
   "base_prefill_tokens_per_s": 4168.849072236856,
   "first_step_cached_pct": 58.442564637578506,
   "base_first_step_cached_pct": 25.941418430422583,
+  "inflight_peak": 6,
+  "base_inflight_peak": 5,
+  "inflight_above6_pct": 0.0,
+  "base_inflight_above6_pct": 0.0,
   "kv_capacity_tokens": 30720,
+  "inflight_above6_pct_range": [
+   0.0,
+   0.0
+  ],
+  "inflight_peak_max": 6,
   "scheduler_summary": [
    null,
    null,
@@ -2742,7 +2868,16 @@
    "base_prefill_tokens_per_s": 3179.3010488770847,
    "first_step_cached_pct": 59.50367392050118,
    "base_first_step_cached_pct": 59.164999609298604,
+   "inflight_peak": 6,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 6,
    "scheduler_summary": [
     null,
     null,
@@ -2903,7 +3038,16 @@
    "base_prefill_tokens_per_s": 3423.9433621550597,
    "first_step_cached_pct": 58.25361538942117,
    "base_first_step_cached_pct": 58.442564637578506,
+   "inflight_peak": 6,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 6,
    "scheduler_summary": [
     null,
     null,
@@ -3041,7 +3185,16 @@
     "base_prefill_tokens_per_s": 2196.3846865474834,
     "first_step_cached_pct": 40.45787778380687,
     "base_first_step_cached_pct": 42.281538266160226,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 8.132101954613836,
+    "base_inflight_above6_pct": 8.63643942219327,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     8.132101954613836,
+     8.132101954613836
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -3215,7 +3368,16 @@
     "base_prefill_tokens_per_s": 2260.951012276015,
     "first_step_cached_pct": 46.01000158470433,
     "base_first_step_cached_pct": 44.98216694551365,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 6.280514524967629,
+    "base_inflight_above6_pct": 7.644386825248692,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.858902347736595,
+     8.137207480661454
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -3421,7 +3583,16 @@
     "base_prefill_tokens_per_s": 2260.951012276015,
     "first_step_cached_pct": 45.509263758844384,
     "base_first_step_cached_pct": 44.98216694551365,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 6.006079375275304,
+    "base_inflight_above6_pct": 7.644386825248692,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.888578342979166,
+     8.215237456512904
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -3603,7 +3774,16 @@
     "base_prefill_tokens_per_s": 2086.4620940906616,
     "first_step_cached_pct": 37.38118643354664,
     "base_first_step_cached_pct": 38.14733073489418,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 16.163039209310593,
+    "base_inflight_above6_pct": 16.95010333483849,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     16.163039209310593,
+     16.163039209310593
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -3777,7 +3957,16 @@
     "base_prefill_tokens_per_s": 2239.1986347150523,
     "first_step_cached_pct": 39.14011978243107,
     "base_first_step_cached_pct": 39.22470230188216,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 16.082564685906238,
+    "base_inflight_above6_pct": 18.49657187936174,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     15.878872400331353,
+     16.256357056543216
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -3983,7 +4172,16 @@
     "base_prefill_tokens_per_s": 2239.1986347150523,
     "first_step_cached_pct": 39.88445046575028,
     "base_first_step_cached_pct": 39.22470230188216,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 15.345960656829565,
+    "base_inflight_above6_pct": 18.49657187936174,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     12.796940950480508,
+     17.809748064854805
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -4192,7 +4390,16 @@
    "base_prefill_tokens_per_s": 2466.50160880246,
    "first_step_cached_pct": 43.127497649628936,
    "base_first_step_cached_pct": 38.311781193617485,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 9.998091241096779,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    7.879308356763591,
+    13.015812819501406
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 566,
@@ -4398,7 +4605,16 @@
    "base_prefill_tokens_per_s": 2492.3396080692705,
    "first_step_cached_pct": 38.03928406338473,
    "base_first_step_cached_pct": 30.19922383766602,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 21.45723771663227,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    17.362310936593925,
+    23.771303315283923
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 682,
@@ -4606,7 +4822,16 @@
    "base_prefill_tokens_per_s": 3112.3698843836214,
    "first_step_cached_pct": 50.596471674808804,
    "base_first_step_cached_pct": 60.841609333143374,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 2.0758334242763032,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    2.0185503563666063,
+    2.1857348252480047
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 448,
@@ -4812,7 +5037,16 @@
    "base_prefill_tokens_per_s": 3290.629881651905,
    "first_step_cached_pct": 47.00423008802871,
    "base_first_step_cached_pct": 60.054860664462055,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 5.611726567065273,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    3.8990278506411293,
+    7.429006971162638
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 566,
@@ -5018,7 +5252,16 @@
    "base_prefill_tokens_per_s": 3425.4285088831584,
    "first_step_cached_pct": 38.69440088576598,
    "base_first_step_cached_pct": 58.71875119517746,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 18.74873018699864,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    12.992499843008742,
+    27.040149106491725
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 682,
@@ -5224,7 +5467,16 @@
    "base_prefill_tokens_per_s": 3269.063911667538,
    "first_step_cached_pct": 41.5302531335797,
    "base_first_step_cached_pct": 56.130316430751805,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 11.165759412392154,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    7.592295871035842,
+    16.221738033094482
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 564,
@@ -5430,7 +5682,16 @@
    "base_prefill_tokens_per_s": 3123.6648070706506,
    "first_step_cached_pct": 44.05394131780176,
    "base_first_step_cached_pct": 57.96271372305414,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 7.9072524551570895,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    6.359182909235896,
+    9.618679900880236
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 572,
@@ -5637,7 +5898,16 @@
   "base_prefill_tokens_per_s": 3123.6648070706506,
   "first_step_cached_pct": 43.65754142481434,
   "base_first_step_cached_pct": 57.96271372305414,
+  "inflight_peak": 8,
+  "base_inflight_peak": 6,
+  "inflight_above6_pct": 9.054454660469519,
+  "base_inflight_above6_pct": 0.0,
   "kv_capacity_tokens": 24576,
+  "inflight_above6_pct_range": [
+   6.6147359732341195,
+   11.26409885382172
+  ],
+  "inflight_peak_max": 8,
   "scheduler_summary": [
    {
     "holds": 572,
@@ -5818,7 +6088,16 @@
    "base_prefill_tokens_per_s": 3088.5793039357127,
    "first_step_cached_pct": 35.240595006492576,
    "base_first_step_cached_pct": 56.26874195122064,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 18.28886651473694,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    18.28886651473694,
+    18.28886651473694
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 2,
@@ -5966,7 +6245,16 @@
    "base_prefill_tokens_per_s": 3088.5793039357127,
    "first_step_cached_pct": 34.1375501961636,
    "base_first_step_cached_pct": 56.26874195122064,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 5.232949206185814,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    5.232949206185814,
+    5.232949206185814
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 547,
@@ -6142,7 +6430,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 59.26276782293285,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 6,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 6,
    "scheduler_summary": [
     null,
     null,
@@ -6303,7 +6600,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 59.66476636140165,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 6,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 6,
    "scheduler_summary": [
     null,
     null,
@@ -6464,7 +6770,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 59.1448365995731,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 7.666666666666667,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 6.763946227330774,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    3.887959471438868,
+    9.07320619324761
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "final_limit": 6,
@@ -6654,7 +6969,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 59.45079763617889,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 7.333333333333333,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 7.863384919141156,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    5.387573821797299,
+    9.868139192156285
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "final_limit": 7,
@@ -6847,7 +7171,16 @@
    "base_prefill_tokens_per_s": 3228.7231540694047,
    "first_step_cached_pct": 31.110703833710144,
    "base_first_step_cached_pct": 59.46718652316688,
+   "inflight_peak": 5,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 5,
    "scheduler_summary": [
     {
      "holds": 566,
@@ -7041,7 +7374,16 @@
    "base_prefill_tokens_per_s": 3228.7231540694047,
    "first_step_cached_pct": 42.72816106464032,
    "base_first_step_cached_pct": 59.46718652316688,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 12.762013415178162,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    9.699724945272806,
+    15.592401750063111
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 566,
@@ -7235,7 +7577,16 @@
    "base_prefill_tokens_per_s": 3323.619798299925,
    "first_step_cached_pct": 45.28270764589172,
    "base_first_step_cached_pct": 59.06878643283652,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 7.510885461693358,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    4.873581951998186,
+    10.75669328712626
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 566,
@@ -7435,7 +7786,16 @@
    "base_prefill_tokens_per_s": 3475.730414854242,
    "first_step_cached_pct": 35.773623196869934,
    "base_first_step_cached_pct": 58.64821206634499,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 26.240767131318023,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    22.085621473010395,
+    29.321274850461194
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 675,
@@ -7635,7 +7995,16 @@
    "base_prefill_tokens_per_s": 3475.730414854242,
    "first_step_cached_pct": 36.2421422002284,
    "base_first_step_cached_pct": 58.64821206634499,
+   "inflight_peak": 8,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 24.49081991318397,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    19.162874294349724,
+    27.605614870647024
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 676,
@@ -7809,7 +8178,16 @@
    "base_prefill_tokens_per_s": 2196.3846865474834,
    "first_step_cached_pct": 36.349848214760506,
    "base_first_step_cached_pct": 42.281538266160226,
+   "inflight_peak": 8,
+   "base_inflight_peak": 8,
+   "inflight_above6_pct": 21.87529061956654,
+   "base_inflight_above6_pct": 8.63643942219327,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    21.87529061956654,
+    21.87529061956654
+   ],
+   "inflight_peak_max": 8,
    "scheduler_summary": [
     {
      "holds": 566,
@@ -8153,7 +8531,16 @@
    "base_prefill_tokens_per_s": 3197.077354475751,
    "first_step_cached_pct": 30.81999080410177,
    "base_first_step_cached_pct": 59.8778122264078,
+   "inflight_peak": 5,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 5,
    "scheduler_summary": [
     null,
     null,
@@ -8314,7 +8701,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 59.30919015525538,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 5,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 5,
    "scheduler_summary": [
     null,
     null,
@@ -8475,7 +8871,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 62.36787865662348,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 5,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 5,
    "scheduler_summary": [
     null,
     null,
@@ -8636,7 +9041,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 34.599029395170874,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 6,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 6,
    "scheduler_summary": [
     null,
     null,
@@ -8797,7 +9211,16 @@
    "base_prefill_tokens_per_s": 3290.629881651905,
    "first_step_cached_pct": 59.501212841417725,
    "base_first_step_cached_pct": 60.054860664462055,
+   "inflight_peak": 5,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 30720,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 5,
    "scheduler_summary": [
     null,
     null,
@@ -8958,7 +9381,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 53.90624327107675,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 4,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 4,
    "scheduler_summary": [
     null,
     null,
@@ -9119,7 +9551,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 50.782325907647895,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 5,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 5,
    "scheduler_summary": [
     null,
     null,
@@ -9280,7 +9721,16 @@
    "base_prefill_tokens_per_s": 3263.60222607281,
    "first_step_cached_pct": 48.70046310105889,
    "base_first_step_cached_pct": 59.31088724271722,
+   "inflight_peak": 6,
+   "base_inflight_peak": 6,
+   "inflight_above6_pct": 0.0,
+   "base_inflight_above6_pct": 0.0,
    "kv_capacity_tokens": 24576,
+   "inflight_above6_pct_range": [
+    0.0,
+    0.0
+   ],
+   "inflight_peak_max": 6,
    "scheduler_summary": [
     null,
     null,
@@ -9442,7 +9892,16 @@
   "base_prefill_tokens_per_s": 3263.60222607281,
   "first_step_cached_pct": 59.66519096809109,
   "base_first_step_cached_pct": 59.31088724271722,
+  "inflight_peak": 5,
+  "base_inflight_peak": 6,
+  "inflight_above6_pct": 0.0,
+  "base_inflight_above6_pct": 0.0,
   "kv_capacity_tokens": 30720,
+  "inflight_above6_pct_range": [
+   0.0,
+   0.0
+  ],
+  "inflight_peak_max": 5,
   "scheduler_summary": [
    null,
    null,
@@ -9605,7 +10064,16 @@
     "base_prefill_tokens_per_s": 3290.629881651905,
     "first_step_cached_pct": 59.501212841417725,
     "base_first_step_cached_pct": 60.054860664462055,
+    "inflight_peak": 5,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 5,
     "scheduler_summary": [
      null,
      null,
@@ -9766,7 +10234,16 @@
     "base_prefill_tokens_per_s": 3290.629881651905,
     "first_step_cached_pct": 47.00423008802871,
     "base_first_step_cached_pct": 60.054860664462055,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 5.611726567065273,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.8990278506411293,
+     7.429006971162638
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -9972,7 +10449,16 @@
     "base_prefill_tokens_per_s": 3382.974809671019,
     "first_step_cached_pct": 47.00423008802871,
     "base_first_step_cached_pct": 59.501212841417725,
+    "inflight_peak": 8,
+    "base_inflight_peak": 5,
+    "inflight_above6_pct": 5.611726567065273,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.8990278506411293,
+     7.429006971162638
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -10178,7 +10664,16 @@
     "base_prefill_tokens_per_s": 3179.3010488770847,
     "first_step_cached_pct": 45.509263758844384,
     "base_first_step_cached_pct": 59.164999609298604,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 6.006079375275304,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.888578342979166,
+     8.215237456512904
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -10384,7 +10879,16 @@
     "base_prefill_tokens_per_s": 3179.3010488770847,
     "first_step_cached_pct": 60.054860664462055,
     "base_first_step_cached_pct": 59.164999609298604,
+    "inflight_peak": 6,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 6,
     "scheduler_summary": [
      null,
      null,
@@ -10545,7 +11049,16 @@
     "base_prefill_tokens_per_s": 2040.2297277939106,
     "first_step_cached_pct": 47.00423008802871,
     "base_first_step_cached_pct": 45.509263758844384,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 5.611726567065273,
+    "base_inflight_above6_pct": 6.006079375275304,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     3.8990278506411293,
+     7.429006971162638
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 566,
@@ -10753,7 +11266,16 @@
     "base_prefill_tokens_per_s": 3425.4285088831584,
     "first_step_cached_pct": 58.811760774968455,
     "base_first_step_cached_pct": 58.71875119517746,
+    "inflight_peak": 5,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 5,
     "scheduler_summary": [
      null,
      null,
@@ -10914,7 +11436,16 @@
     "base_prefill_tokens_per_s": 3425.4285088831584,
     "first_step_cached_pct": 38.69440088576598,
     "base_first_step_cached_pct": 58.71875119517746,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 18.74873018699864,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     12.992499843008742,
+     27.040149106491725
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -11120,7 +11651,16 @@
     "base_prefill_tokens_per_s": 3374.876762828069,
     "first_step_cached_pct": 38.69440088576598,
     "base_first_step_cached_pct": 58.811760774968455,
+    "inflight_peak": 8,
+    "base_inflight_peak": 5,
+    "inflight_above6_pct": 18.74873018699864,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     12.992499843008742,
+     27.040149106491725
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -11326,7 +11866,16 @@
     "base_prefill_tokens_per_s": 3423.9433621550597,
     "first_step_cached_pct": 39.88445046575028,
     "base_first_step_cached_pct": 58.442564637578506,
+    "inflight_peak": 8,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 15.345960656829565,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     12.796940950480508,
+     17.809748064854805
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
@@ -11532,7 +12081,16 @@
     "base_prefill_tokens_per_s": 3423.9433621550597,
     "first_step_cached_pct": 58.71875119517746,
     "base_first_step_cached_pct": 58.442564637578506,
+    "inflight_peak": 6,
+    "base_inflight_peak": 6,
+    "inflight_above6_pct": 0.0,
+    "base_inflight_above6_pct": 0.0,
     "kv_capacity_tokens": 30720,
+    "inflight_above6_pct_range": [
+     0.0,
+     0.0
+    ],
+    "inflight_peak_max": 6,
     "scheduler_summary": [
      null,
      null,
@@ -11693,7 +12251,16 @@
     "base_prefill_tokens_per_s": 1984.202350078417,
     "first_step_cached_pct": 38.69440088576598,
     "base_first_step_cached_pct": 39.88445046575028,
+    "inflight_peak": 8,
+    "base_inflight_peak": 8,
+    "inflight_above6_pct": 18.74873018699864,
+    "base_inflight_above6_pct": 15.345960656829565,
     "kv_capacity_tokens": 24576,
+    "inflight_above6_pct_range": [
+     12.992499843008742,
+     27.040149106491725
+    ],
+    "inflight_peak_max": 8,
     "scheduler_summary": [
      {
       "holds": 682,
