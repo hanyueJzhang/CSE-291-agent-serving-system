@@ -85,7 +85,7 @@ def tab_main(story: dict, path: Path) -> None:
     order = ["fifo_c5", "adaptive", "lease6", "dec6", "best"]
     lines = [
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
-        " & \\multicolumn{3}{c}{W1 $0.95X$} & \\multicolumn{3}{c}{W1 $1.15X$ (overload)} \\\\",
+        " & \\multicolumn{3}{c}{W1 $0.95X$} & \\multicolumn{3}{c}{W1 $1.15X$ (above $X$)} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
         "Configuration & P50 & P95 & TTFT P95 & P50 & P95 & TTFT P95 \\\\", "\\midrule",
     ]
@@ -391,6 +391,13 @@ def main(argv: list[str] | None = None) -> int:
         M.add(macro_name("ChunkPrefillRate", L), signed(rel_extra(best_vs_dec6[load], "prefill_tokens_per_s")) + "\\%")
         M.add(macro_name("MainRepShare", L), f"{100 * story[load]['main']['metrics']['avoidable_reprefill_s']['value'] / story[load]['main']['prefill_s_total']:.0f}\\%")
         M.add(macro_name("FifoRepShare", L), f"{100 * story[load]['fifo_c5']['metrics']['avoidable_reprefill_s']['value'] / story[load]['fifo_c5']['prefill_s_total']:.0f}\\%")
+    for load in (95, 115):
+        L = {95: "LNinetyFive", 115: "LOneFifteen"}[load]
+        b = story[load]["best"]
+        lo, hi = b["inflight_above6_pct_range"]
+        M.add(macro_name("BestInflightAboveSix", L), f"{lo:.0f}--{hi:.0f}\\%")
+        M.add(macro_name("BestInflightPeak", L), str(int(b["inflight_peak_max"])))
+        M.add(macro_name("TasksPerSeed", L), " / ".join(str(t) for t in [r.extra["tasks"] for r in runs(C.STORY[load][-1].pattern)]))
     w3 = next(g for g in general if g["key"] == "w3")
     M.add("WThreeFirstCachedMain", f"{w3['base_first_step_cached_pct']:.0f}\\%")
     M.add("WThreeFirstCachedBest", f"{w3['first_step_cached_pct']:.0f}\\%")
