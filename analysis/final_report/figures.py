@@ -171,11 +171,13 @@ def fig_chunk(out: Path, summaries: dict, chunk_main: dict, chunk_sizes: dict) -
     setup()
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.1), gridspec_kw={"width_ratios": [1.1, 1]})
     ax = axes[0]
-    groups = [("main_b128", chunk_main), ("dec6", None), ("best", None)]
+    # Effect of adding -b 128, each against the same scheduler without it.
+    b128 = {load: next(x for x in chunk_sizes[load] if x["key"] == "b128") for load in (95, 115)}
+    groups = [("main_b128", chunk_main), ("best", b128)]
     width = 0.36
     for j, load in enumerate((95, 115)):
         for i, (k, src) in enumerate(groups):
-            s = src[load] if src else summaries[load][k]
+            s = src[load]
             m = s["metrics"]["task_p95_s"]
             x = i + (j - 0.5) * width
             ax.bar(x, m["mean_rel"], width=width * 0.92, color=COLORS[k], alpha=1.0 if load == 95 else 0.55,
@@ -186,10 +188,10 @@ def fig_chunk(out: Path, summaries: dict, chunk_main: dict, chunk_sizes: dict) -
                     va="bottom" if m["mean_rel"] >= 0 else "top", fontsize=6.5)
     ax.axhline(0, color="#191919", linewidth=0.8)
     ax.set_xticks(range(len(groups)))
-    ax.set_xticklabels(["FIFO main line\n+ chunked prefill", "Lease dec6\n(default batch)", "Lease dec6\n+ chunked prefill"])
-    ax.set_ylabel("task P95 vs main line (%)")
+    ax.set_xticklabels(["FIFO main line\n(vs FIFO main line)", "Lease dec6\n(vs dec6, same sweep)"])
+    ax.set_ylabel("task P95 change from -b 128 (%)")
     ax.set_title("(a) Same server flag, two schedulers")
-    ax.set_ylim(-80, 50)
+    ax.set_ylim(-50, 50)
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(color="#777777", label="0.95X"), Patch(color="#777777", alpha=0.45, label="1.15X")],
               loc="upper right", ncol=2)
