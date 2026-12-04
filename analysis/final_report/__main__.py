@@ -95,7 +95,7 @@ def tab_main(story: dict, path: Path) -> None:
     lines.append("\\midrule")
     labels = {"fifo_c5": "FIFO c5, 4 slots, no cache$^\\dagger$", "adaptive": "Adaptive admission",
               "lease6": "Lease, 8-slot shared pool, 6 leases", "dec6": "Lease + decode limit 6 + KV budget (dec6)",
-              "best": "dec6 + chunked prefill (\\texttt{-b 128})"}
+              "best": "dec6 + chunked prefill (\\texttt{-b 128})$^\\ddagger$"}
     for k in order:
         row = [labels[k]]
         for load in (95, 115):
@@ -194,6 +194,33 @@ def tab_baselines(rows: list[dict], path: Path) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def tab_basecheck(check: dict, path: Path) -> None:
+    keys = [("c5_vs_c6", "FIFO $c{=}5$ vs main line ($c{=}6$)"),
+            ("best_vs_c6", "Best vs main line ($c{=}6$)"),
+            ("best_vs_c5", "Best vs FIFO $c{=}5$"),
+            ("best_xs", "Best vs main line, separate sweeps$^\\ast$"),
+            ("c6_rerun", "Main line rerun vs reference sweep$^\\ast$"),
+            ("best_rerun", "Best rerun vs earlier sweep$^\\ast$")]
+    lines = [
+        "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
+        " & \\multicolumn{3}{c}{W1 $0.95X$} & \\multicolumn{3}{c}{W1 $1.15X$} \\\\",
+        "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
+        "Comparison & P50 & P95 & TTFT P95 & P50 & P95 & TTFT P95 \\\\", "\\midrule",
+        "\\multicolumn{7}{@{}l}{\\textit{Back to back in one sweep (per seed: $c{=}5$, $c{=}6$, best)}} \\\\",
+    ]
+    for k, lab in keys:
+        if k == "best_xs":
+            lines.append("\\midrule")
+            lines.append("\\multicolumn{7}{@{}l}{\\textit{Across sweeps, paired by seed}} \\\\")
+        row = [lab]
+        for load in (95, 115):
+            s = check[load][k]
+            row += [pct(s["metrics"][m]) for m in ("task_p50_s", "task_p95_s", "first_ttft_p95_s")]
+        lines.append(" & ".join(row) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def tab_tool4x(tool: list[dict], path: Path) -> None:
     lines = [
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
@@ -254,6 +281,8 @@ def main(argv: list[str] | None = None) -> int:
     tool = [C.summarize(a) for a in C.TOOL4X]
     neg = [C.summarize(a) for a in C.NEGATIVE]
     baselines = [C.summarize(a) for a in C.BASELINES]
+    c5_early = C.summarize(C.BASELINE_C5_EARLY)
+    check = {load: {a.key: C.summarize(a) for a in arms} for load, arms in C.BASECHECK_ARMS.items()}
     noise = C.noise_floor()
     p1 = phase1_numbers()
 
@@ -272,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
     tab_negative(neg, chunk_main, gen_dir / "tab_negative.tex")
     tab_tool4x(tool, gen_dir / "tab_tool4x.tex")
     tab_baselines(baselines, gen_dir / "tab_baselines.tex")
+    tab_basecheck(check, gen_dir / "tab_basecheck.tex")
 
     # ---- macros quoted in the text ----
     M = Macros()
@@ -311,9 +341,14 @@ def main(argv: list[str] | None = None) -> int:
                               ("throughput_tasks_s", "Tput")):
             M.rel(macro_name("Neg", s["key"], short), s["metrics"][metric])
         M.add(macro_name("Neg", s["key"], "NotOk"), str(int(sum(s["check"]["tasks_not_ok"]))))
-    for s in baselines:
+    for s in baselines + [c5_early]:
         for metric, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
             M.rel(macro_name("Base", s["key"], short), s["metrics"][metric])
+    for load in (95, 115):
+        L = "L" + {95: "NinetyFive", 115: "OneFifteen"}[load]
+        for s in check[load].values():
+            for metric, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
+                M.rel(macro_name("Chk", s["key"], short, L), s["metrics"][metric])
     for m, short in (("task_p50_s", "Pfifty"), ("task_p95_s", "Pninetyfive"), ("first_ttft_p95_s", "Ttft")):
         M.add(macro_name("Noise", short), f"{noise['max_dev_pct'][m]:.0f}\\%")
     M.add("KvOccupancy", f"{diag['mean_kv_occupancy_pct_fifo_c5_l95']:.0f}\\%")
@@ -370,7 +405,7 @@ def main(argv: list[str] | None = None) -> int:
         "story": story, "main_vs_fifo_c5": main_vs_c5, "main_vs_fifo_c5_l115": main_vs_c5_115,
         "chunk_main": chunk_main, "chunk_sizes": chunk_sizes, "dec6_vs_lease6": dec6_vs_lease6,
         "generalization": general, "w3_dec6": w3dec6, "tool4x": tool, "negative": neg, "noise_floor": noise,
-        "phase1": p1, "baselines": baselines, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
+        "phase1": p1, "baselines": baselines, "baseline_c5_separate_sweep": c5_early, "baseline_check": check, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
         "adaptive_limit_share": adaptive_shares,
     }
     (gen_dir / "numbers.json").write_text(json.dumps(numbers, indent=1, default=str) + "\n", encoding="utf-8")
