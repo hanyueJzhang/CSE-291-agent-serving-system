@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{W1 $0.95X$} & \multicolumn{3}{c}{W1 $1.15X$} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Comparison & P50 & P95 & TTFT P95 & P50 & P95 & TTFT P95 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Back to back in one sweep (per seed: $c{=}5$, $c{=}6$, best)}} \\
+FIFO $c{=}5$ vs main line ($c{=}6$) & $-$1 {\scriptsize$\pm$1} & $+$1 {\scriptsize$\pm$4} & $-$6 {\scriptsize$\pm$13} & $+$8 {\scriptsize$\pm$6} & $+$14 {\scriptsize$\pm$12} & $+$19 {\scriptsize$\pm$18} \\
+Best vs main line ($c{=}6$) & $-$21 {\scriptsize$\pm$5} & $-$20 {\scriptsize$\pm$6} & $-$6 {\scriptsize$\pm$24} & $-$28 {\scriptsize$\pm$15} & $-$36 {\scriptsize$\pm$13} & $+$5 {\scriptsize$\pm$31} \\
+Best vs FIFO $c{=}5$ & $-$20 {\scriptsize$\pm$5} & $-$21 {\scriptsize$\pm$6} & 0 {\scriptsize$\pm$22} & $-$33 {\scriptsize$\pm$17} & $-$43 {\scriptsize$\pm$16} & $-$10 {\scriptsize$\pm$33} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Across sweeps, paired by seed}} \\
+Best vs main line, separate sweeps$^\ast$ & $-$27 {\scriptsize$\pm$6} & $-$30 {\scriptsize$\pm$9} & $-$21 {\scriptsize$\pm$23} & $-$41 {\scriptsize$\pm$6} & $-$53 {\scriptsize$\pm$15} & $-$28 {\scriptsize$\pm$39} \\
+Main line rerun vs reference sweep$^\ast$ & $-$10 {\scriptsize$\pm$3} & $-$11 {\scriptsize$\pm$5} & $-$22 {\scriptsize$\pm$3} & $-$4 {\scriptsize$\pm$33} & $-$16 {\scriptsize$\pm$31} & $-$21 {\scriptsize$\pm$37} \\
+Best rerun vs earlier sweep$^\ast$ & $-$2 {\scriptsize$\pm$3} & $+$1 {\scriptsize$\pm$4} & $-$7 {\scriptsize$\pm$3} & $+$13 {\scriptsize$\pm$20} & $+$13 {\scriptsize$\pm$22} & $+$22 {\scriptsize$\pm$33} \\
+\bottomrule
+\end{tabular}

@@ -26,6 +26,17 @@ MAIN = "w1_fifo_c6_p5_cram4g"  # hand-tuned main line: FIFO c = 6, 5 slots + 4 G
 # Reference baselines (main line) per load on W1.
 MAIN_L95 = f"phase2_lease_dec/{MAIN}_l95_s4?"
 MAIN_L115 = f"phase2_lease_dec_stress/{MAIN}_l115_s4?"
+MAIN_REF = {95: MAIN_L95, 115: MAIN_L115}
+
+# Back-to-back check (phase2_baseline_check): per seed, FIFO c5, the main line
+# (FIFO c6) and the best configuration ran one after another, at both loads.
+BASECHECK = "phase2_baseline_check"
+BEST = "w1_lease_kvu8_dec6_b128"
+C5_P5 = "w1_fifo_c5_p5_cram4g"
+
+
+def _bc(name: str, load: int) -> str:
+    return f"{BASECHECK}/{name}_l{load}_s4?"
 
 
 @dataclass(frozen=True)
@@ -45,7 +56,8 @@ STORY = {
         Arm("adaptive", "Adaptive admission", "phase2_adaptive/w1_adapt_p5_cram4g_l95_s4?", f"phase2_p5_cram/{MAIN}_l95_s4?", False),
         Arm("lease6", "Lease, shared pool, 6 leases", "phase2_lease_dec/w1_lease_kvu8_c6_l95_s4?", MAIN_L95, True),
         Arm("dec6", "Lease + decode limit 6 (dec6)", "phase2_lease_dec/w1_lease_kvu8_dec6_l95_s4?", MAIN_L95, True),
-        Arm("best", "dec6 + chunked prefill (-b 128)", "phase2_srv_quick/w1_lease_kvu8_dec6_b128_l95_s4?", MAIN_L95, False),
+        # The headline arm: paired with the main line run back to back with it.
+        Arm("best", "dec6 + chunked prefill (-b 128)", _bc(BEST, 95), _bc(MAIN, 95), True),
     ],
     115: [
         Arm("fifo_c5", "FIFO c5 (Phase 1 baseline)", "phase2_stress/w1_fifo_c5_l115_s4?", MAIN_L115, False),
@@ -53,7 +65,7 @@ STORY = {
         Arm("adaptive", "Adaptive admission", "phase2_adaptive/w1_adapt_p5_cram4g_l115_s4?", f"phase2_adaptive/{MAIN}_l115_s4?", True),
         Arm("lease6", "Lease, shared pool, 6 leases", "phase2_lease_dec_stress/w1_lease_kvu8_c6_l115_s4?", MAIN_L115, True),
         Arm("dec6", "Lease + decode limit 6 (dec6)", "phase2_lease_dec_stress/w1_lease_kvu8_dec6_l115_s4?", MAIN_L115, True),
-        Arm("best", "dec6 + chunked prefill (-b 128)", "phase2_srv_quick/w1_lease_kvu8_dec6_b128_l115_s4?", MAIN_L115, False),
+        Arm("best", "dec6 + chunked prefill (-b 128)", _bc(BEST, 115), _bc(MAIN, 115), True),
     ],
 }
 
@@ -73,8 +85,8 @@ CHUNK_SIZES = {
 # Generalization of the best configuration (all back to back with the main line).
 GENERAL = [
     Arm("w1_l75", "W1 0.75X", "phase2_best_l75/w1_lease_kvu8_dec6_b128_l75_s4?", f"phase2_best_l75/{MAIN}_l75_s4?", True),
-    Arm("w1_l95", "W1 0.95X", STORY[95][-1].pattern, MAIN_L95, False),
-    Arm("w1_l115", "W1 1.15X", STORY[115][-1].pattern, MAIN_L115, False),
+    Arm("w1_l95", "W1 0.95X", STORY[95][-1].pattern, STORY[95][-1].base, STORY[95][-1].same_sweep),
+    Arm("w1_l115", "W1 1.15X", STORY[115][-1].pattern, STORY[115][-1].base, STORY[115][-1].same_sweep),
     Arm("w2", "W2", "phase2_best_w23/w2_lease_kvu8_dec6_b128_l95_s4?", "phase2_best_w23/w2_fifo_c6_p5_cram4g_l95_s4?", True),
     Arm("w3", "W3", "phase2_best_w23/w3_lease_kvu8_dec6_b128_l95_s4?", "phase2_best_w23/w3_fifo_c6_p5_cram4g_l95_s4?", True),
 ]
@@ -117,16 +129,20 @@ BASELINES = [
     Arm("b_kvu_c6", "8-slot shared pool, c6", "phase2_kvu_capped/w1_fifo_c6_kvu8_l95_s4?", _P5, False),
 ]
 
-# Robustness: the policies vs the other near-best fixed configuration
-# (5 slots, c5, 4 GiB host cache), which was tied with the main line within
-# noise. It was not run back to back with any policy: pairs are by seed.
-ALT_BASE = "phase2_p5_grid/w1_fifo_c5_p5_cram4g_l95_s4?"
-VS_ALT = [
-    Arm("adaptive", "Adaptive admission", STORY[95][2].pattern, ALT_BASE, False),
-    Arm("lease6", "Lease-6", STORY[95][3].pattern, ALT_BASE, False),
-    Arm("dec6", "Lease dec6", STORY[95][4].pattern, ALT_BASE, False),
-    Arm("best", "dec6 + chunked prefill", STORY[95][5].pattern, ALT_BASE, False),
-]
+# Baseline check: which fixed configuration is the right baseline, and how much
+# cross-sweep pairing moved the headline. Per load: key -> arm.
+BASECHECK_ARMS = {
+    load: [
+        Arm("c5_vs_c6", "FIFO c5 vs FIFO c6 (same sweep)", _bc(C5_P5, load), _bc(MAIN, load), True),
+        Arm("best_vs_c6", "Best vs FIFO c6 (same sweep)", _bc(BEST, load), _bc(MAIN, load), True),
+        Arm("best_vs_c5", "Best vs FIFO c5 (same sweep)", _bc(BEST, load), _bc(C5_P5, load), True),
+        Arm("best_xs", "Best (earlier sweep) vs FIFO c6 (reference sweep)",
+            f"phase2_srv_quick/{BEST}_l{load}_s4?", MAIN_REF[load], False),
+        Arm("c6_rerun", "FIFO c6 rerun vs FIFO c6 (reference sweep)", _bc(MAIN, load), MAIN_REF[load], False),
+        Arm("best_rerun", "Best rerun vs best (earlier sweep)", _bc(BEST, load), f"phase2_srv_quick/{BEST}_l{load}_s4?", False),
+    ]
+    for load in (95, 115)
+}
 
 METRICS = ["task_p50_s", "task_p95_s", "first_ttft_p95_s", "first_queue_mean_s", "followup_queue_mean_s",
            "followup_cached_pct", "avoidable_reprefill_s", "throughput_tasks_s", "tasks_not_ok"]
@@ -180,8 +196,9 @@ def summarize(arm: Arm) -> dict[str, Any]:
 
 
 def noise_floor() -> dict[str, Any]:
-    """Main line at W1 0.95X was rerun in five sweeps; how much does it move per seed?"""
-    sweeps = ["phase2_p5_cram", "phase2_lease", "phase2_lease_kvu", "phase2_lease_soft", "phase2_lease_dec"]
+    """Main line at W1 0.95X was rerun in six sweeps; how much does it move per seed?"""
+    sweeps = ["phase2_p5_cram", "phase2_lease", "phase2_lease_kvu", "phase2_lease_soft", "phase2_lease_dec",
+              "phase2_baseline_check"]
     out: dict[str, Any] = {"sweeps": sweeps, "per_seed": {}}
     spread = {m: [] for m in ("task_p50_s", "task_p95_s", "first_ttft_p95_s")}
     for seed in (42, 43, 44):
