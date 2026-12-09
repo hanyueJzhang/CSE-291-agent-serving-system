@@ -82,28 +82,28 @@ class Macros:
 # ---------- tables ----------
 
 def tab_main(story: dict, path: Path) -> None:
-    order = ["fifo_c5", "adaptive", "lease6", "dec6", "best"]
+    metrics = ("task_p50_s", "task_p95_s", "first_ttft_p95_s")
     lines = [
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
         " & \\multicolumn{3}{c}{W1 $0.95X$} & \\multicolumn{3}{c}{W1 $1.15X$ (above $X$)} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
         "Configuration & P50 & P95 & TTFT P95 & P50 & P95 & TTFT P95 \\\\", "\\midrule",
+        "\\multicolumn{7}{@{}l}{\\textit{Change versus matched main line (\\%)}} \\\\",
     ]
-    m95, m115 = story[95]["main"], story[115]["main"]
-    lines.append("Main line, absolute (s) & " + " & ".join(
-        num(s["metrics"][k]["value"]) for s in (m95, m115) for k in ("task_p50_s", "task_p95_s", "first_ttft_p95_s")) + " \\\\")
-    lines.append("\\midrule")
     labels = {"fifo_c5": "FIFO c5, 4 slots, no cache$^\\dagger$", "adaptive": "Adaptive admission",
-              "lease6": "Lease, 8-slot shared pool, 6 leases", "dec6": "Lease + decode limit 6 + KV budget (dec6)",
-              "best": "dec6 + chunked prefill (\\texttt{-b 128})$^\\ddagger$"}
-    for k in order:
-        row = [labels[k]]
-        for load in (95, 115):
-            s = story[load][k]
-            for metric in ("task_p50_s", "task_p95_s", "first_ttft_p95_s"):
-                cell = pct(s["metrics"][metric])
-                row.append(f"\\textbf{{{cell}}}" if k == "best" else cell)
-        lines.append(" & ".join(row) + " \\\\")
+              "lease6": "Lease, 8-slot shared pool, 6 leases", "dec6": "Lease + decode limit 6 + KV budget (dec6)"}
+    for key, label in labels.items():
+        changes = [pct(story[load][key]["metrics"][metric]) for load in (95, 115) for metric in metrics]
+        lines.append(" & ".join([label, *changes]) + " \\\\")
+
+    lines += [
+        "\\midrule",
+        "\\multicolumn{7}{@{}l}{\\textit{Back-to-back headline comparison}} \\\\",
+    ]
+    headline = [story[load]["best"]["metrics"][metric] for load in (95, 115) for metric in metrics]
+    for label, value in (("Main line (s)", "base_value"), ("dec6 + chunked prefill (\\texttt{-b 128}) (s)", "value")):
+        lines.append(" & ".join([label, *(num(metric[value]) for metric in headline)]) + " \\\\")
+    lines.append(" & ".join(["Change versus main line (\\%)", *(f"\\textbf{{{pct(metric)}}}" for metric in headline)]) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -277,6 +277,7 @@ def main(argv: list[str] | None = None) -> int:
                                                next(b for b in C.STORY[load] if b.key == "lease6").pattern, True))
                       for load, a in ((load, next(b for b in C.STORY[load] if b.key == "dec6")) for load in (95, 115))}
     general = [C.summarize(a) for a in C.GENERAL]
+    w3_timing = C.first_ttft_swaps(next(arm for arm in C.GENERAL if arm.key == "w3"))
     w3dec6 = C.summarize(C.W3_DEC6)
     tool = [C.summarize(a) for a in C.TOOL4X]
     neg = [C.summarize(a) for a in C.NEGATIVE]
@@ -401,6 +402,12 @@ def main(argv: list[str] | None = None) -> int:
     w3 = next(g for g in general if g["key"] == "w3")
     M.add("WThreeFirstCachedMain", f"{w3['base_first_step_cached_pct']:.0f}\\%")
     M.add("WThreeFirstCachedBest", f"{w3['first_step_cached_pct']:.0f}\\%")
+    worst_w3 = max(w3_timing, key=lambda row: row["policy_s"] / row["baseline_s"])
+    M.add("WThreeTimingSeed", str(worst_w3["seed"]))
+    M.add("WThreeTtftBaseline", num(worst_w3["baseline_s"], 2))
+    M.add("WThreeTtftPolicy", num(worst_w3["policy_s"], 2))
+    M.add("WThreeTtftWithBaselinePrefill", num(worst_w3["with_baseline_prefill_s"], 2))
+    M.add("WThreeTtftWithBaselineWait", num(worst_w3["with_baseline_wait_s"], 2))
     shares6 = [adaptive_shares[s].get(6, 0) for s in sorted(adaptive_shares)]
     M.add("AdaptSixShareLow", f"{100 * min(shares6):.0f}\\%")
     M.add("AdaptSixShareHigh", f"{100 * max(shares6):.0f}\\%")
@@ -412,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
         "story": story, "main_vs_fifo_c5": main_vs_c5, "main_vs_fifo_c5_l115": main_vs_c5_115,
         "chunk_main": chunk_main, "chunk_sizes": chunk_sizes, "dec6_vs_lease6": dec6_vs_lease6,
         "generalization": general, "w3_dec6": w3dec6, "tool4x": tool, "negative": neg, "noise_floor": noise,
+        "w3_first_ttft_swaps": w3_timing,
         "phase1": p1, "baselines": baselines, "baseline_c5_separate_sweep": c5_early, "baseline_check": check, "diagnosis": diag, "breakdown": breakdown, "fairness": fair,
         "adaptive_limit_share": adaptive_shares,
     }

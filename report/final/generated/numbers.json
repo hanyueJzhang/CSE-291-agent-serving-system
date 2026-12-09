@@ -8330,6 +8330,29 @@
    "first_ttft_p95_s": 17.40656678604387
   }
  },
+ "w3_first_ttft_swaps": [
+  {
+   "seed": 42,
+   "baseline_s": 6.150553215750733,
+   "policy_s": 10.253976168000008,
+   "with_baseline_prefill_s": 9.804292186248754,
+   "with_baseline_wait_s": 6.551608980749464
+  },
+  {
+   "seed": 43,
+   "baseline_s": 3.287801710050914,
+   "policy_s": 3.712959110148767,
+   "with_baseline_prefill_s": 3.2103093263503943,
+   "with_baseline_wait_s": 3.5572031905992456
+  },
+  {
+   "seed": 44,
+   "baseline_s": 3.637431352999556,
+   "policy_s": 4.462489770452884,
+   "with_baseline_prefill_s": 4.238903291301425,
+   "with_baseline_wait_s": 4.065879353348419
+  }
+ ],
  "phase1": {
   "reprefill_busy_pct": {
    "50": {

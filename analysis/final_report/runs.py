@@ -44,6 +44,7 @@ class Run:
     task_output_tokens: dict[str, int] = field(default_factory=dict)   # all tasks: id -> sum of output tokens (ok requests)
     task_step0_prompt: dict[str, int] = field(default_factory=dict)    # id -> step-0 prompt tokens
     task_total_output: dict[str, int] = field(default_factory=dict)    # alias kept for clarity in fairness plots
+    first_step_timing: dict[str, tuple[float, float, float]] = field(default_factory=dict)  # TTFT, prefill, wait (s)
 
     @property
     def name(self) -> str:
@@ -110,7 +111,12 @@ def load(path: str | Path) -> Run:
         steps = by_task.get(tid, [])
         if not steps:
             continue
-        first_wait = wait(steps[0])
+        first_step = steps[0]
+        first_wait = wait(first_step)
+        first_token = _f(first_step.get("t_first_token"))
+        if first_token is not None:
+            first_prefill = (_f(first_step.get("prefill_ms")) or 0.0) / 1000
+            run.first_step_timing[tid] = (first_token - _f(t["t_arrive"]), first_prefill, first_wait)
         fu_wait = sum(wait(r) for r in steps[1:])
         prefill = sum((_f(r["prefill_ms"]) or 0) for r in steps) / 1000
         decode = sum((_f(r["decode_ms"]) or 0) for r in steps) / 1000

@@ -19,6 +19,8 @@ import statistics
 from dataclasses import dataclass
 from typing import Any
 
+from analysis.slot_trace import percentile
+
 from .runs import Run, runs
 
 MAIN = "w1_fifo_c6_p5_cram4g"  # hand-tuned main line: FIFO c = 6, 5 slots + 4 GiB host cache
@@ -45,7 +47,7 @@ class Arm:
     label: str          # human-readable label
     pattern: str        # glob under results/
     base: str           # baseline glob under results/
-    same_sweep: bool    # baseline run back to back in the same sweep
+    same_sweep: bool    # policy and baseline ran in the same sweep
 
 
 # Main storyline at 0.95X and 1.15X on W1 (seeds 42-44), all vs the main line.
@@ -159,6 +161,27 @@ def pairs(arm: Arm) -> list[tuple[Run, Run]]:
     if not out:
         raise ValueError(f"no pairs for {arm.key}: {arm.pattern} vs {arm.base}")
     return sorted(out, key=lambda pr: pr[0].seed)
+
+
+def first_ttft_swaps(arm: Arm) -> list[dict[str, float]]:
+    """Recompute policy P95 after substituting matched baseline prefill or wait."""
+    result = []
+    for policy, baseline in pairs(arm):
+        if policy.first_step_timing.keys() != baseline.first_step_timing.keys():
+            raise ValueError(f"first-step timings must cover the same tasks: {policy.name} vs {baseline.name}")
+        prefill_swapped, wait_swapped = [], []
+        for task_id, (ttft, prefill, wait) in policy.first_step_timing.items():
+            _, baseline_prefill, baseline_wait = baseline.first_step_timing[task_id]
+            prefill_swapped.append(ttft - prefill + baseline_prefill)
+            wait_swapped.append(ttft - wait + baseline_wait)
+        result.append({
+            "seed": policy.seed,
+            "baseline_s": baseline.metrics["first_ttft_p95_s"],
+            "policy_s": policy.metrics["first_ttft_p95_s"],
+            "with_baseline_prefill_s": percentile(prefill_swapped, 95),
+            "with_baseline_wait_s": percentile(wait_swapped, 95),
+        })
+    return result
 
 
 def _rel(v: float, b: float) -> float | None:
