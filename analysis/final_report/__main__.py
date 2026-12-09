@@ -81,25 +81,25 @@ class Macros:
 
 # ---------- tables ----------
 
-def tab_main(story: dict, path: Path) -> None:
+def tab_main(story: dict, path: Path, *, include_variants: bool = False) -> None:
     metrics = ("task_p50_s", "task_p95_s", "first_ttft_p95_s")
     lines = [
         "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
         " & \\multicolumn{3}{c}{W1 $0.95X$} & \\multicolumn{3}{c}{W1 $1.15X$ (above $X$)} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
         "Configuration & P50 & P95 & TTFT P95 & P50 & P95 & TTFT P95 \\\\", "\\midrule",
-        "\\multicolumn{7}{@{}l}{\\textit{Change versus matched main line (\\%)}} \\\\",
     ]
-    labels = {"fifo_c5": "FIFO c5, 4 slots, no cache$^\\dagger$", "adaptive": "Adaptive admission",
-              "lease6": "Lease, 8-slot shared pool, 6 leases", "dec6": "Lease + decode limit 6 + KV budget (dec6)"}
-    for key, label in labels.items():
-        changes = [pct(story[load][key]["metrics"][metric]) for load in (95, 115) for metric in metrics]
-        lines.append(" & ".join([label, *changes]) + " \\\\")
-
-    lines += [
-        "\\midrule",
-        "\\multicolumn{7}{@{}l}{\\textit{Back-to-back headline comparison}} \\\\",
-    ]
+    if include_variants:
+        lines.append("\\multicolumn{7}{@{}l}{\\textit{Change versus matched main line (\\%)}} \\\\")
+        labels = {"fifo_c5": "FIFO c5, 4 slots, no cache$^\\dagger$", "adaptive": "Adaptive admission",
+                  "lease6": "Lease, 8-slot shared pool, 6 leases", "dec6": "Lease + decode limit 6 + KV budget (dec6)"}
+        for key, label in labels.items():
+            changes = [pct(story[load][key]["metrics"][metric]) for load in (95, 115) for metric in metrics]
+            lines.append(" & ".join([label, *changes]) + " \\\\")
+        lines += [
+            "\\midrule",
+            "\\multicolumn{7}{@{}l}{\\textit{Back-to-back headline comparison}} \\\\",
+        ]
     headline = [story[load]["best"]["metrics"][metric] for load in (95, 115) for metric in metrics]
     for label, value in (("Main line (s)", "base_value"), ("dec6 + chunked prefill (\\texttt{-b 128}) (s)", "value")):
         lines.append(" & ".join([label, *(num(metric[value]) for metric in headline)]) + " \\\\")
@@ -134,6 +134,20 @@ def tab_requirements(story: dict, path: Path) -> None:
                 f"{s['metrics']['followup_cached_pct']['value']:.1f}",
                 f"{s['metrics']['avoidable_reprefill_s']['value']:.1f}",
             ]) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def tab_general_summary(general: list[dict], path: Path) -> None:
+    lines = [
+        "\\begin{tabular}{@{}lcc@{}}", "\\toprule",
+        "Workload & Task P95 & TTFT P95 \\\\", "\\midrule",
+    ]
+    for arm in general:
+        if arm["key"] in ("w1_l75", "w2", "w3"):
+            metrics = arm["metrics"]
+            change = [pct(metrics[key]) for key in ("task_p95_s", "first_ttft_p95_s")]
+            lines.append(" & ".join([arm["label"], *change]) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -297,7 +311,9 @@ def main(argv: list[str] | None = None) -> int:
     fair = F.fig_fairness(fig_dir)
 
     tab_main(story, gen_dir / "tab_main.tex")
+    tab_main(story, gen_dir / "tab_main_detail.tex", include_variants=True)
     tab_requirements(story, gen_dir / "tab_requirements.tex")
+    tab_general_summary(general, gen_dir / "tab_general_summary.tex")
     tab_general(general, w3dec6, gen_dir / "tab_general.tex")
     tab_negative(neg, chunk_main, gen_dir / "tab_negative.tex")
     tab_tool4x(tool, gen_dir / "tab_tool4x.tex")
