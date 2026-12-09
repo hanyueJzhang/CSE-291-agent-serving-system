@@ -48,15 +48,16 @@ task has already waited overflow_wait_s; then it may take any free slot. On
 an 8-slot shared KV pool, leasing 6 slots gave the best task latency and
 leasing 8 the best new-task TTFT (more tasks decoding at once slows every
 token); the soft limit runs at 6 and opens the spare slots only to a burst
-that would otherwise keep a new task waiting. Follow-ups are never held back.
+that would otherwise keep a new task waiting. Follow-ups bypass this soft limit.
 
 Decode limit (optional, decode_limit < max_concurrency): new tasks are admitted
 only while fewer than decode_limit slots are busy. Held slots do not count, so
 a new task need not wait for a task that is out at a tool; the number of
 requests decoding at once stays near decode_limit (a follow-up always returns
-to its slot). With kv_budget_tokens, a new task is also admitted only while
-the estimated peak contexts of all live tasks plus its own fit the budget
-(the KV pool's size), so more leases than the pool can hold never start: on
+to its slot). With kv_budget_tokens, a new task or displaced follow-up acquires
+a slot only while its estimated peak context plus those of the current live
+slot owners fit the budget (the KV pool's size). A retained follow-up uses its
+existing reservation. This budget was motivated by the unbudgeted runs: on
 the 8-slot pool, leasing 8 at 1.15X filled it and requests failed with
 "context size has been exceeded".
 
@@ -157,9 +158,11 @@ class LeaseScheduler(Scheduler):
         if home is not None:
             return self._assign(head, home, now)
         free = [s for s in self._slots if s.busy is None and not self._held(s, now)]
-        if free and not head.is_followup and (self._over_soft_limit(head, now)
-                                              or self._over_decode_limit(head)
-                                              or self._over_kv_budget(head)):
+        if free and (
+            (not head.is_followup and (self._over_soft_limit(head, now)
+                                       or self._over_decode_limit(head)))
+            or self._over_kv_budget(head)
+        ):
             free = []
         if free:
             # Finished owners first (longest shared prompt prefix, then LRU), so a

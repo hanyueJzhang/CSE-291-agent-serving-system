@@ -19,9 +19,10 @@ def first_peak(task_id, peak, more_steps=1):
                    remaining_llm_steps=more_steps, peak_context=peak)
 
 
-def followup(task_id, step_idx=2, more_steps=0):
+def followup(task_id, step_idx=2, more_steps=0, *, peak_context=0):
     return Request(task_id=task_id, step_idx=step_idx, task_type="agent",
-                   is_followup=True, remaining_llm_steps=more_steps)
+                   is_followup=True, remaining_llm_steps=more_steps,
+                   peak_context=peak_context)
 
 
 class LeaseSchedulerTests(unittest.IsolatedAsyncioTestCase):
@@ -253,6 +254,68 @@ class LeaseSchedulerTests(unittest.IsolatedAsyncioTestCase):
         await settle()
         self.assertTrue(t_b.done())
         self.assertEqual(s.summary()["kv_held_back"], 1)
+
+    async def test_displaced_followup_waits_for_budget_while_owner_can_finish(self):
+        clock = FakeClock()
+        s = LeaseScheduler(3, kv_budget_tokens=10_000, clock=clock)
+        a = first_peak("A", 6000)
+        b = first_peak("B", 1000, more_steps=0)
+        c = first_peak("C", 1000, more_steps=0)
+        for r in (a, b, c):
+            await s.acquire(r)
+        s.release(a)
+        clock.now = 3.0                    # A's hold expires during its tool wait
+        d = first_peak("D", 2000, more_steps=0)
+        await s.acquire(d)
+        self.assertEqual(d.slot, a.slot)    # D overwrites A's history
+        s.release(b)
+        e = first_peak("E", 6000)
+        await s.acquire(e)
+        s.release(d)                       # free slot; remaining budget is only 3000
+
+        a1 = followup("A", peak_context=6000)
+        t_a1 = asyncio.create_task(s.acquire(a1))
+        await settle()
+        self.assertFalse(t_a1.done())       # 7000 + 6000 exceeds the budget
+        self.assertIsNone(a1.slot)
+        self.assertEqual(s.summary()["kv_held_back"], 1)
+
+        s.release(e)
+        e1 = followup("E", peak_context=6000)
+        await asyncio.wait_for(s.acquire(e1), 1)  # returns home past blocked A
+        self.assertEqual(e1.slot, e.slot)
+        self.assertFalse(t_a1.done())
+        s.release(e1)                      # E finishes, releasing its reservation
+        await asyncio.wait_for(t_a1, 1)
+        self.assertEqual(s.summary()["followups_displaced"], 1)
+        self.assertLessEqual(sum(slot.peak for slot in s._slots if slot.live), 10_000)
+        s.release(a1)
+        s.release(c)
+
+    async def test_retained_followup_does_not_double_count_its_kv_reservation(self):
+        s = LeaseScheduler(2, kv_budget_tokens=10_000)
+        a, b = first_peak("A", 6000), first_peak("B", 4000, more_steps=0)
+        await s.acquire(a)
+        await s.acquire(b)
+        s.release(a)
+        a1 = followup("A", peak_context=6000)
+        await asyncio.wait_for(s.acquire(a1), 1)
+        self.assertEqual(a1.slot, a.slot)
+        self.assertEqual(s.summary()["kv_held_back"], 0)
+        s.release(a1)
+        s.release(b)
+
+    async def test_displaced_followup_with_budget_still_bypasses_decode_limit(self):
+        s = LeaseScheduler(2, kv_budget_tokens=10_000, decode_limit=1)
+        a = first_peak("A", 6000, more_steps=0)
+        await s.acquire(a)
+        b1 = followup("B", peak_context=4000)
+        await asyncio.wait_for(s.acquire(b1), 1)
+        self.assertNotEqual(b1.slot, a.slot)
+        self.assertEqual(s.summary()["kv_held_back"], 0)
+        self.assertEqual(s.summary()["decode_held_back"], 0)
+        s.release(b1)
+        s.release(a)
 
     def test_soft_limit_params_are_checked(self):
         with self.assertRaises(ValueError):
